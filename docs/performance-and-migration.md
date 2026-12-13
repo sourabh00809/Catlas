@@ -5,7 +5,9 @@ and measured. The phase A Tauri shell proof of concept is built and measured; on
 this Windows machine it does not reduce memory or startup time, so the migration
 is paused pending a product decision. The TypeScript semantic helper has since
 been deleted entirely (§9): the static symbol table now does all JS/TS
-resolution, with golden-graph parity on the fixture corpus.**
+resolution, with golden-graph parity on the fixture corpus. §10 records the
+packaged-build validation, a canvas profile at ~1,000 rendered nodes, and a
+startup-import measurement.**
 Measured 2026-12-13 against the working tree at `D:\projects\code-atlas`
 (0.1.0, Electron 35, FastAPI + SQLAlchemy + SQLite, React 18 + React Flow).
 
@@ -498,4 +500,63 @@ excluding persistence:
 
 Option C remains the shipped path; the Tauri POC stays as a verified
 experiment (§8).
+
+---
+
+## 10. Follow-ups measured (2026-12-13)
+
+### 10.1 Packaged build validated end-to-end
+
+`npm run dist:win` builds cleanly with the §9 changes: NSIS installer
+**125 MB**, portable exe **115 MB**, `win-unpacked/resources` contains only
+`backend/` (PyInstaller onedir, ~70 MB), `frontend/dist/` and `app.asar` —
+no `ts-semantic`. Both the unpacked app and a silent NSIS install
+(`/S`, then clean uninstall) were launched with **Node.js removed from
+`PATH`**: the bundled backend became healthy in ~1.5 s, created and fully
+analyzed the taskflow example through the packaged binary (230 nodes /
+505 edges, `analysis_version` 9 — matching the §9 golden digest), and the
+graph views endpoint answered normally. The backend no longer needs Node
+at runtime in any form.
+
+### 10.2 Canvas at scale (headless Chrome/CDP, CalcEngine)
+
+Method: built frontend served by the backend, driven over CDP at
+1440×920; frame times from a `requestAnimationFrame` sampler. Caveats:
+headless software rendering (SwiftShader) with a 90 Hz vsync cap, so
+absolute fps is a lower bound vs. the GPU-backed Electron build; relative
+degradation is the signal. `onlyRenderVisibleElements`
+(`GraphCanvas.tsx`) culls offscreen cards, so DOM counts are
+viewport-bound while logical counts come from the view meta.
+
+| Scenario | Logical nodes | DOM nodes / edges | Result |
+| --- | --- | --- | --- |
+| Unfocused views (overview, architecture, files, callgraph, dependencies) | 7–35 | 6–19 / ≤36 | Idle median frame 11.1 ms (~90 fps cap), p99 ≤ 11.8 ms, no dropped frames |
+| Files focused on `src`, all visible cards expanded once | 93 | 105 / 25 | Settles in ~2.6 s (11 expansions incl. fetches + layout) |
+| + zoom-out reveals offscreen cards, expand again | 379 | 394 / 329 | Settles in ~7.9 s (30 expansions) |
+| + two more expansion rounds | ≥975 (meta saturated) | 1,054 / 801 | Batch settle 134 s / 39 s — layout cost explodes at this size |
+
+At **1,054 DOM nodes / 801 edges**: idle stays at the 11.1 ms median
+(one 167 ms hitch); zoom-in spikes (p99 67 ms, max 255 ms, 4 frames
+> 50 ms); pan degrades to p95 33 ms (~30 fps). So the renderer itself
+copes at ~1,000 rendered nodes, interaction hitches appear, and the real
+scaling wall is **layout/packing time during expansion**, not frame rate.
+Batch-expanding 175 cards in one go is not a realistic user gesture, but
+per-expansion layout cost grows superlinearly — that is the first thing to
+profile if large-graph expansion ever feels slow. The endpoint caps
+(600 nodes / 1,400 edges by default, max 2,500 / 5,000) plus viewport
+virtualization keep DOM rendering well below the full 1,789-node graph
+in normal use. No renderer rewrite is justified by these numbers.
+
+### 10.3 Startup imports: framework-bound, not worth chasing
+
+`import app.main` costs **1.13 s** median (fresh interpreter, 3 runs).
+`-X importtime` attributes ~494 ms cumulative to the FastAPI chain and
+~180 ms to SQLAlchemy; our own modules are small (`app.models` self
+21 ms, `app.schemas` 21 ms). The tree-sitter stack totals **~7 ms**
+(`tree_sitter` 2.7 ms + javascript 1.8 ms + typescript 2.2 ms), so
+deferring the grammar imports in `js_analyzer.py` would save <1% of
+startup — measured and rejected as cosmetic. Remaining startup cost is
+the web-framework baseline itself; reducing it further would mean
+deferring router registration, which risks the API/OpenAPI contract for
+~100–200 ms. Not done.
 
