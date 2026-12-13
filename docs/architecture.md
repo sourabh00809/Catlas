@@ -61,6 +61,7 @@ SQLite lives at `backend/data/code_atlas.sqlite3` by default.
 | `projects` | Root path, status, stats, capabilities, analysis version, watcher flag |
 | `file_records` | Every scanned file: language, size, mtime, content hash, parse status |
 | `analysis_cache` | Per-file raw parse facts keyed by content hash (incremental reuse) |
+| `semantic_cache` | Recent TypeScript helper output keyed by every resolution input; capped at 3 rows |
 | `nodes` | Typed graph nodes with file/line ranges, properties, origin, confidence |
 | `edges` | Typed directed relationships with origin, confidence, evidence ids |
 | `evidence` | Snippets anchored to a node or edge, with file/line range and hash |
@@ -87,7 +88,9 @@ without duplicating the rest of the graph.
    thread pool. Results are cached with `analysis_version` and content hash.
 3. **Semantic pass** (`semantic`, ~55%) — for JS/TS changes, run the TypeScript
    helper to resolve modules, imports, calls and JSX. If unavailable, log the
-   reason and continue with tree-sitter facts.
+   reason and continue with tree-sitter facts. Results are reused from memory or
+   the capped `semantic_cache` table when every JS/TS content hash, the nearest
+   `tsconfig.json`, the package manifests and the helper itself are unchanged.
 4. **Build** (`graph`, ~68%) — resolve symbols, imports, calls, inheritance,
    component usage, data flow, API requests and database access into nodes,
    edges and evidence.
@@ -160,7 +163,9 @@ as verified calls.
 ## Views are projections
 
 `GraphViews` loads the canonical nodes/edges, then returns a bounded subgraph per
-view. It never writes.
+view. It never writes. The loaded snapshot is cached per project and analysis
+run, so switching views does not re-read thousands of rows; the cache key
+changes when an analysis completes.
 
 - **overview** — project + inferred `Module` systems, plus aggregate edges
   between systems.

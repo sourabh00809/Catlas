@@ -2,10 +2,27 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from app.analysis.pipeline import run_analysis
+from app.analysis.facts import RawFile
+from app.analysis.pipeline import _semantic_fingerprint, run_analysis
 from app.config import ANALYSIS_VERSION
 from app.db import SessionLocal
 from app.models import AnalysisCache
+
+
+def test_semantic_fingerprint_tracks_content_and_is_stable(tmp_path):
+    def raw(content_hash: str) -> RawFile:
+        return RawFile(
+            path="src/app.ts",
+            language="typescript",
+            content_hash=content_hash,
+            line_count=1,
+            engine="typescript-compiler-api",
+        )
+
+    first = _semantic_fingerprint(str(tmp_path), [raw("hash-a")])
+    assert _semantic_fingerprint(str(tmp_path), [raw("hash-a")]) == first
+    assert _semantic_fingerprint(str(tmp_path), [raw("hash-b")]) != first
+    assert _semantic_fingerprint(str(tmp_path), [raw("hash-a"), raw("hash-b")]) != first
 
 
 def test_incremental_analysis_reuses_cached_files(example_project_id):

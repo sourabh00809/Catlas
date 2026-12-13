@@ -1,6 +1,7 @@
 # Performance findings and migration options
 
-Status: **research complete, no migration approved or started.**
+Status: **research complete. Option C (optimise the current stack) is implemented
+and measured. Option A staging has not started.**
 Measured 2026-12-13 against the working tree at `D:\projects\code-atlas`
 (0.1.0, Electron 35, FastAPI + SQLAlchemy + SQLite, React 18 + React Flow).
 
@@ -268,3 +269,58 @@ Choose one:
 - **D** — Rust backend only, keep Electron.
 
 If A or D: approve installing the Rust toolchain and initialize git first.
+
+---
+
+## 7. Implemented: option C (2026-12-13)
+
+All changes preserve behavior; the backend suite grew from 51 to 54 tests and
+passes. The repository is now a git repository with a pre-change baseline
+commit (`b6a5eda`).
+
+### 7.1 Changes
+
+| Area | Change | File |
+| --- | --- | --- |
+| Graph reads | Column selects + direct dict rows instead of SQLAlchemy ORM object hydration | `backend/app/analysis/views.py` |
+| Graph reads | Per-analysis in-memory snapshot cache (LRU, 3 projects), keyed by project id + `last_analyzed_at`; invalidates on every completed analysis | same |
+| Startup | `networkx` imported only inside `import_cycles` (dependencies view) | same |
+| Startup | `httpx` imported inside the AI call functions instead of at module import | `backend/app/ai/providers.py` |
+| Startup | Watchdog imported only when a project has watch mode enabled | `backend/app/main.py`, `backend/app/api/projects.py` |
+| Analysis | Semantic-result cache in memory and in a capped SQLite table (`semantic_cache`, 3 rows), keyed by JS/TS content hashes, nearest `tsconfig.json`, package manifests, helper script and helper lock | `backend/app/analysis/pipeline.py`, `backend/app/models.py` |
+| Correctness | Focused `files` view on a directory no longer raises `KeyError: 'path'` | `backend/app/analysis/views.py` |
+
+The semantic cache is byte-for-byte safe: a fresh helper run and a cached run
+produced identical nodes, edges and evidence (`2014 / 6824 / 7199`, same
+SHA-256 of the serialized graph), both from memory and after a database
+round-trip.
+
+### 7.2 Measured results
+
+| Metric | Before | After |
+| --- | --- | --- |
+| Graph endpoint, unfocused (1,597 nodes / 4,596 edges project) | 122–140 ms | **7–15 ms** |
+| Core `GraphViews` build only | 124–140 ms | **2.4–6.5 ms** (warm cache) |
+| Focused 317-node call graph endpoint incl. validation + JSON | — | **~15 ms** (439 KB) |
+| Backend health reachable (`uvicorn app.main:app`) | 1.67–1.97 s | **1.15–1.42 s** |
+| `import app.main` in isolation | ~1.48 s | **~0.86 s** |
+| Re-analysis of an unchanged project (128 files) | 5.88 s | **2.33 s** |
+| First analysis in a new process, unchanged inputs (SQLite cache) | 5.88 s | **2.39 s** |
+| First analysis with a cleared per-file cache and no semantic row | 5.9–14.5 s | unchanged (helper-bound) |
+
+The last row is the honest limit of C: the first analysis of new JS/TS content
+still pays the TypeScript compiler helper. Caching removes that cost whenever
+the JS/TS inputs are unchanged, including after an app restart. Replacing the
+helper with a faster front end is phase A (Oxc) and carries real parity risk,
+because type-based call resolution is not something a parser alone provides.
+
+### 7.3 Still open
+
+- First cold analysis remains dominated by `ts.createProgram` (parsing ~440
+  `.d.ts` files). Measured variants (`types: []`, reduced `lib`) saved only
+  ~13% and were rejected as not worth a semantic change.
+- The desktop shell and Python runtime baseline (~813 MB with the project
+  loaded) are unchanged. That is option A's job, and Tauri's RAM benefit on
+  Windows must be validated rather than assumed.
+- Canvas behavior at 600–2,500 nodes is still unmeasured.
+

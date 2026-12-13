@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import itertools
-from collections import Counter, defaultdict, deque
+import threading
+from collections import Counter, OrderedDict, defaultdict, deque
 from typing import Any, Iterable
 
-import networkx as nx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -78,6 +78,87 @@ def edge_to_dict(edge: Edge) -> dict[str, Any]:
     }
 
 
+# Column-by-column selects avoid the cost of SQLAlchemy instantiating and
+# populating an ORM object for every row. A project graph is mostly read on every
+# view switch, so object construction was a measurable share of the request.
+_NODE_COLUMNS = (
+    Node.id, Node.project_id, Node.type, Node.name, Node.qualified_name,
+    Node.parent_id, Node.file_path, Node.language, Node.start_line, Node.end_line,
+    Node.start_column, Node.end_column, Node.properties, Node.meta,
+    Node.description, Node.confidence, Node.origin,
+)
+_EDGE_COLUMNS = (
+    Edge.id, Edge.project_id, Edge.source_id, Edge.target_id, Edge.type,
+    Edge.direction, Edge.label, Edge.evidence_ids, Edge.confidence, Edge.origin,
+    Edge.meta,
+)
+
+
+def _row_to_node_dict(row: Any) -> dict[str, Any]:
+    (
+        node_id, project_id, type_, name, qualified_name, parent_id, file_path,
+        language, start_line, end_line, start_column, end_column, properties,
+        meta, description, confidence, origin,
+    ) = row
+    return {
+        "id": node_id, "project_id": project_id, "type": type_, "name": name,
+        "qualified_name": qualified_name, "parent_id": parent_id,
+        "file_path": file_path, "language": language, "start_line": start_line,
+        "end_line": end_line, "start_column": start_column,
+        "end_column": end_column, "properties": properties or {},
+        "metadata": meta or {}, "description": description,
+        "confidence": confidence, "origin": origin,
+    }
+
+
+def _row_to_edge_dict(row: Any) -> dict[str, Any]:
+    (
+        edge_id, project_id, source_id, target_id, type_, direction, label,
+        evidence_ids, confidence, origin, meta,
+    ) = row
+    return {
+        "id": edge_id, "project_id": project_id, "source_id": source_id,
+        "target_id": target_id, "type": type_, "direction": direction,
+        "label": label, "evidence_ids": evidence_ids or [],
+        "confidence": confidence, "origin": origin, "metadata": meta or {},
+    }
+
+
+# Building the projection starts by reading the whole canonical graph. Switching
+# views re-read the same rows, so a small LRU keyed by the last successful
+# analysis keeps view switches near-instant. The key changes on every completed
+# analysis; entries are capped to bound memory.
+_GRAPH_CACHE: "OrderedDict[tuple[str, Any], tuple[dict[str, dict], list[dict]]]" = OrderedDict()
+_GRAPH_CACHE_MAX = 3
+_GRAPH_CACHE_LOCK = threading.Lock()
+
+
+def _load_project_graph(db: Session, project: Project) -> tuple[dict[str, dict], list[dict]]:
+    key = (project.id, project.last_analyzed_at)
+    with _GRAPH_CACHE_LOCK:
+        cached = _GRAPH_CACHE.get(key)
+        if cached is not None:
+            _GRAPH_CACHE.move_to_end(key)
+            return cached
+    nodes = {
+        row[0]: _row_to_node_dict(row)
+        for row in db.execute(select(*_NODE_COLUMNS).where(Node.project_id == project.id))
+    }
+    edges = [
+        _row_to_edge_dict(row)
+        for row in db.execute(select(*_EDGE_COLUMNS).where(Edge.project_id == project.id))
+    ]
+    child_counts = Counter(edge["source_id"] for edge in edges if edge["type"] == "CONTAINS")
+    for node in nodes.values():
+        node["child_count"] = child_counts.get(node["id"], 0)
+    entry = (nodes, edges)
+    with _GRAPH_CACHE_LOCK:
+        _GRAPH_CACHE[key] = entry
+        while len(_GRAPH_CACHE) > _GRAPH_CACHE_MAX:
+            _GRAPH_CACHE.popitem(last=False)
+    return entry
+
+
 def import_cycles(
     nodes: dict[str, dict[str, Any]], edges: list[dict[str, Any]], limit: int = 3
 ) -> list[list[str]]:
@@ -87,6 +168,8 @@ def import_cycles(
     other directly or transitively; it is a fact about the source, not a claim
     that the code fails at runtime.
     """
+    import networkx as nx  # deferred: only the dependencies view needs graph algorithms
+
     graph = nx.DiGraph()
     for node_id, node in nodes.items():
         if node["type"] == "File":
@@ -114,26 +197,23 @@ class GraphViews:
         self.project = project
         self.node_limit = max(20, min(2500, node_limit))
         self.edge_limit = max(20, min(5000, edge_limit))
-        self.nodes = {
-            node.id: node_to_dict(node)
-            for node in db.execute(select(Node).where(Node.project_id == project.id)).scalars()
-        }
-        self.edges = [
-            edge_to_dict(edge)
-            for edge in db.execute(select(Edge).where(Edge.project_id == project.id)).scalars()
-        ]
+        cached_nodes, cached_edges = _load_project_graph(db, project)
+        self.nodes = dict(cached_nodes)
+        self.edges = list(cached_edges)
         self.degree: Counter = Counter()
         for edge in self.edges:
             self.degree[edge["source_id"]] += 1
             self.degree[edge["target_id"]] += 1
         # Direct containment counts let the UI offer optional expansion without
         # shipping the whole tree. Nested symbols (methods, inner functions,
-        # fields) are counted exactly like folders and files.
+        # fields) are counted exactly like folders and files. They are computed
+        # when the cached graph is built; keep a local fallback for completeness.
         self.child_counts: Counter = Counter(
             edge["source_id"] for edge in self.edges if edge["type"] == "CONTAINS"
         )
         for node in self.nodes.values():
-            node["child_count"] = self.child_counts.get(node["id"], 0)
+            if "child_count" not in node:
+                node["child_count"] = self.child_counts.get(node["id"], 0)
 
         # Index structural containment once. Views walk parents/children on every
         # node and request; rescanning the full edge list each time made the
@@ -753,7 +833,10 @@ class GraphViews:
                 if edge["type"] == "IMPORTS" and edge["source_id"] in file_ids and edge["target_id"] in file_ids:
                     ids.add(edge["source_id"])
                     ids.add(edge["target_id"])
-            notes = [f"Showing the immediate contents of {focus['path'] if 'path' in focus.get('properties', {}) else focus['name']}."]
+            notes = [
+                "Showing the immediate contents of "
+                f"{(focus.get('properties') or {}).get('path') or focus['name']}."
+            ]
             if dirs:
                 notes.append("Expand a folder to reveal its files, or a file to reveal its symbols.")
             return self._result("files", ids, {"CONTAINS", "IMPORTS"}, focus_id, notes)

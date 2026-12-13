@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import threading
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -16,7 +17,7 @@ from sqlalchemy import delete, insert, select
 
 from ..config import ANALYSIS_VERSION, MAX_PARALLEL_PARSE, TS_HELPER_DIR
 from ..db import SessionLocal
-from ..models import AnalysisCache, Evidence, FileRecord, Node, Edge, Project
+from ..models import AnalysisCache, Evidence, FileRecord, Node, Edge, Project, SemanticCache
 from ..schemas import FileContentOut
 from .facts import RawFile
 from .graph_builder import GraphBuilder, GraphBuildResult
@@ -25,6 +26,92 @@ from .python_analyzer import analyze_python
 from .scanner import ScanResult, ScannedFile, scan_project
 
 ProgressFn = Callable[[str, float, str], None]
+
+JS_LANGUAGES = {"javascript", "typescript", "tsx"}
+
+# The TypeScript helper builds a full compiler program, which is the dominant
+# cost of a cold analysis. A re-analysis with the same JS/TS inputs and the same
+# resolver configuration produces the same output, so keep the last results in
+# memory. The key includes every input the helper reads that can change
+# resolution: file contents, the nearest tsconfig, package manifests and the
+# helper itself.
+_SEMANTIC_CACHE: "dict[str, dict[str, Any]]" = {}
+_SEMANTIC_CACHE_ORDER: list[str] = []
+_SEMANTIC_CACHE_MAX = 2
+_SEMANTIC_CACHE_LOCK = threading.Lock()
+
+
+def _file_stamp(path: Path) -> int:
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return 0
+
+
+def _nearest_tsconfig_stamp(root: str) -> int:
+    current = Path(root).resolve()
+    for parent in (current, *current.parents):
+        candidate = parent / "tsconfig.json"
+        if candidate.is_file():
+            return _file_stamp(candidate)
+    return 0
+
+
+def _semantic_fingerprint(root: str, raw_files: list[RawFile]) -> str:
+    payload = {
+        "analysis_version": ANALYSIS_VERSION,
+        "helper": _file_stamp(TS_HELPER_DIR / "analyze.mjs"),
+        "helper_lock": _file_stamp(TS_HELPER_DIR / "package-lock.json"),
+        "tsconfig": _nearest_tsconfig_stamp(root),
+        "package": _file_stamp(Path(root) / "package.json"),
+        "lock": _file_stamp(Path(root) / "package-lock.json"),
+        "files": sorted(
+            (raw.path, raw.content_hash) for raw in raw_files if raw.language in JS_LANGUAGES
+        ),
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _cached_semantic(fingerprint: str) -> dict[str, Any] | None:
+    with _SEMANTIC_CACHE_LOCK:
+        cached = _SEMANTIC_CACHE.get(fingerprint)
+        if cached is None:
+            return None
+        if fingerprint in _SEMANTIC_CACHE_ORDER:
+            _SEMANTIC_CACHE_ORDER.remove(fingerprint)
+        _SEMANTIC_CACHE_ORDER.append(fingerprint)
+        return cached
+
+
+def _remember_semantic(fingerprint: str, semantic: dict[str, Any]) -> None:
+    with _SEMANTIC_CACHE_LOCK:
+        _SEMANTIC_CACHE[fingerprint] = semantic
+        if fingerprint in _SEMANTIC_CACHE_ORDER:
+            _SEMANTIC_CACHE_ORDER.remove(fingerprint)
+        _SEMANTIC_CACHE_ORDER.append(fingerprint)
+        while len(_SEMANTIC_CACHE_ORDER) > _SEMANTIC_CACHE_MAX:
+            stale = _SEMANTIC_CACHE_ORDER.pop(0)
+            _SEMANTIC_CACHE.pop(stale, None)
+
+
+_SEMANTIC_CACHE_ROWS = 3
+
+
+def _load_stored_semantic(db, fingerprint: str) -> dict[str, Any] | None:
+    row = db.get(SemanticCache, fingerprint)
+    return row.payload if row is not None else None
+
+
+def _store_semantic(db, fingerprint: str, semantic: dict[str, Any]) -> None:
+    db.merge(SemanticCache(fingerprint=fingerprint, payload=semantic))
+    db.flush()
+    stale = list(db.execute(
+        select(SemanticCache.fingerprint)
+        .order_by(SemanticCache.created_at.desc())
+        .offset(_SEMANTIC_CACHE_ROWS)
+    ).scalars())
+    if stale:
+        db.execute(delete(SemanticCache).where(SemanticCache.fingerprint.in_(stale)))
 
 
 def _hash(source: str) -> str:
@@ -324,7 +411,23 @@ def run_analysis(
         )
         semantic: dict[str, Any] = {}
         if ts_dirty:
-            semantic = _run_ts_semantic(root, ordered_raw, progress)
+            fingerprint = _semantic_fingerprint(root, ordered_raw)
+            cached_semantic = _cached_semantic(fingerprint)
+            if cached_semantic is None:
+                cached_semantic = _load_stored_semantic(db, fingerprint)
+                if cached_semantic is not None:
+                    _remember_semantic(fingerprint, cached_semantic)
+            if cached_semantic is not None:
+                semantic = cached_semantic
+                progress(
+                    "semantic", 0.55,
+                    "Reusing TypeScript semantic results for unchanged JS/TS inputs.",
+                )
+            else:
+                semantic = _run_ts_semantic(root, ordered_raw, progress)
+                if semantic.get("ok"):
+                    _remember_semantic(fingerprint, semantic)
+                    _store_semantic(db, fingerprint, semantic)
             if semantic.get("ok"):
                 _merge_semantic(ordered_raw, semantic)
             else:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -9,7 +10,6 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
-from .analysis.watcher import watcher_manager
 from .api import ai as ai_api
 from .api import events as events_api
 from .api import fs as fs_api
@@ -26,9 +26,27 @@ from .db import init_db
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
-    watcher_manager.resume_enabled()
+    # Only load the watchdog-based watcher when a project actually asked for it.
+    # The module pulls in platform filesystem backends and is pure startup cost
+    # for the common case where watch mode is off.
+    from sqlalchemy import select
+
+    from .db import SessionLocal
+    from .models import Project
+
+    with SessionLocal() as db:
+        watcher_enabled = db.execute(
+            select(Project.id).where(Project.watcher_enabled.is_(True))
+        ).first()
+    if watcher_enabled is not None:
+        from .analysis.watcher import watcher_manager
+
+        watcher_manager.resume_enabled()
     yield
-    watcher_manager.stop_all()
+    if "app.analysis.watcher" in sys.modules:
+        from .analysis.watcher import watcher_manager
+
+        watcher_manager.stop_all()
 
 
 app = FastAPI(

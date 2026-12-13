@@ -7,7 +7,6 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ..analysis.pipeline import load_source_preview
-from ..analysis.watcher import watcher_manager
 from ..db import get_db
 from ..jobs import manager
 from ..schemas import FileContentOut, ProjectCreate, ProjectOut, TreeNode
@@ -68,6 +67,8 @@ def get_one(project_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
 
 @router.delete("/{project_id}", status_code=204)
 def delete(project_id: str, db: Session = Depends(get_db)) -> None:
+    from ..analysis.watcher import watcher_manager
+
     project = get_project(db, project_id)
     watcher_manager.stop(project.id)
     delete_project(db, project)
@@ -104,6 +105,8 @@ def watch(project_id: str, payload: WatchToggle, db: Session = Depends(get_db)) 
 
 @router.get("/{project_id}/watch")
 def watch_status(project_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+    from ..analysis.watcher import watcher_manager
+
     project = get_project(db, project_id)
     return {"enabled": watcher_manager.status(project.id), "requested": project.watcher_enabled}
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from app.analysis.views import SYMBOL_TYPES, GraphViews, import_cycles
+from app.analysis.views import SYMBOL_TYPES, GraphViews, edge_to_dict, import_cycles, node_to_dict
 from app.db import SessionLocal
 from app.models import Edge, Node, Project
 from app.services.inspector import edge_detail, node_detail
@@ -326,6 +326,38 @@ def test_import_cycles_use_static_import_edges():
     assert set(cycles[0]) == {"a", "b", "c"}
     # Non-import relationships must not invent cycles.
     assert import_cycles(nodes, [{**edges[0], "type": "CALLS"}]) == []
+
+
+def test_graph_views_row_mapping_matches_orm(example_project_id):
+    with SessionLocal() as db:
+        project = _project(db, example_project_id)
+        views = GraphViews(db, project)
+        node_id, node_dict = next(iter(views.nodes.items()))
+        orm_node = db.get(Node, node_id)
+        assert orm_node is not None
+        assert node_dict == {**node_to_dict(orm_node), "child_count": node_dict["child_count"]}
+
+        edge_dict = views.edges[0]
+        orm_edge = db.get(Edge, edge_dict["id"])
+        assert orm_edge is not None
+        assert edge_dict == edge_to_dict(orm_edge)
+
+
+def test_files_view_focuses_a_directory(example_project_id):
+    with SessionLocal() as db:
+        project = _project(db, example_project_id)
+        views = GraphViews(db, project)
+        directory = next(
+            (node for node in views.nodes.values() if node["type"] == "Directory"),
+            None,
+        )
+        assert directory is not None
+
+        graph = views.build("files", focus_id=directory["id"], depth=2)
+
+        assert graph["focus_id"] == directory["id"]
+        assert graph["nodes"]
+        assert any("immediate contents" in note for note in graph["notes"])
 
 
 def test_node_and_edge_inspector_expose_evidence(example_project_id):

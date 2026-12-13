@@ -4,8 +4,6 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-import httpx
-
 from .settings import DEFAULT_MODELS
 
 
@@ -26,12 +24,14 @@ def _join(base_url: str, path: str) -> str:
     return f"{base}{path}"
 
 
-def _client(timeout: float = 90.0) -> httpx.Client:
+def _client(timeout: float = 90.0) -> Any:
+    import httpx  # deferred: httpx pulls in rich and is only needed for AI calls
+
     # trust_env=False keeps a local request local even when proxy variables are set.
     return httpx.Client(timeout=timeout, trust_env=False, follow_redirects=False)
 
 
-def _describe_http_error(provider: str, response: httpx.Response) -> str:
+def _describe_http_error(provider: str, response: Any) -> str:
     detail = ""
     try:
         payload = response.json()
@@ -50,6 +50,8 @@ def _describe_http_error(provider: str, response: httpx.Response) -> str:
 
 
 def _request_error(provider: str, exc: Exception) -> AIError:
+    import httpx
+
     if isinstance(exc, httpx.TimeoutException):
         return AIError(f"{provider} did not respond in time. Is the model server running?")
     if isinstance(exc, httpx.ConnectError):
@@ -69,6 +71,8 @@ def chat(provider_config: dict[str, Any], messages: list[dict[str, str]], *, jso
 
 
 def _ollama_chat(base_url: str, model: str, messages: list[dict[str, str]], json_mode: bool) -> ChatResult:
+    import httpx
+
     url = _join(base_url, "/api/chat")
     body: dict[str, Any] = {
         "model": model,
@@ -97,6 +101,8 @@ def _ollama_chat(base_url: str, model: str, messages: list[dict[str, str]], json
 
 def _openai_chat(base_url: str, model: str, messages: list[dict[str, str]], api_key: str | None,
                  json_mode: bool) -> ChatResult:
+    import httpx
+
     url = _join(base_url, "/chat/completions")
     headers = {"Content-Type": "application/json"}
     if api_key:
@@ -130,6 +136,8 @@ def _openai_chat(base_url: str, model: str, messages: list[dict[str, str]], api_
 
 
 def list_models(provider_config: dict[str, Any]) -> list[str]:
+    import httpx
+
     provider = "ollama" if provider_config.get("provider") != "openai" else "openai"
     base_url = str(provider_config.get("base_url") or "").rstrip("/")
     if provider == "ollama":
