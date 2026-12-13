@@ -1,7 +1,9 @@
 # Performance findings and migration options
 
 Status: **research complete. Option C (optimise the current stack) is implemented
-and measured. Option A staging has not started.**
+and measured. The phase A Tauri shell proof of concept is built and measured; on
+this Windows machine it does not reduce memory or startup time, so the migration
+is paused pending a product decision.**
 Measured 2026-12-13 against the working tree at `D:\projects\code-atlas`
 (0.1.0, Electron 35, FastAPI + SQLAlchemy + SQLite, React 18 + React Flow).
 
@@ -320,7 +322,103 @@ because type-based call resolution is not something a parser alone provides.
   `.d.ts` files). Measured variants (`types: []`, reduced `lib`) saved only
   ~13% and were rejected as not worth a semantic change.
 - The desktop shell and Python runtime baseline (~813 MB with the project
-  loaded) are unchanged. That is option A's job, and Tauri's RAM benefit on
-  Windows must be validated rather than assumed.
+  loaded) are unchanged by C. Phase A was expected to answer this; see §8.
 - Canvas behavior at 600–2,500 nodes is still unmeasured.
+
+---
+
+## 8. Implemented: phase A Tauri shell proof of concept (2026-12-13)
+
+The Rust toolchain, MSVC Build Tools (VC tools + Windows SDK 10.0.26100) and
+WebView2 runtime were installed. `desktop-tauri/` is a Tauri 2 shell that
+reuses the existing backend and built frontend without changing either.
+
+### 8.1 What the shell does
+
+- Finds a free loopback port (prefers 8756, honours `CODE_ATLAS_PORT`).
+- Starts `python -m app.main` in `backend/` with the same environment contract
+  as `desktop/main.cjs`, redirecting its output to `backend.log`.
+- Shows a loading page, polls a Rust command for backend state, then navigates
+  the webview to `http://127.0.0.1:<port>/`.
+- Kills the backend process tree with `taskkill /T` on exit.
+- Supports `CODE_ATLAS_BACKEND_URL` to attach to a running backend instead of
+  spawning one (used for isolated measurements).
+- Release binary: **6.1 MB** (`cargo build --release`, LTO, no bundle).
+
+Not reimplemented yet: the `window.codeAtlasDesktop` bridge (folder picker,
+custom window controls, updater), single-instance handling, packaging, signing.
+
+### 8.2 Verified behaviour
+
+- The real app loads from the Python backend in the Tauri window; project
+  `CalcEngine` (1,789 nodes) renders in React Flow.
+- All seven views switch and render. First render after a click measured 58–490
+  ms in the release build (the slow cases include the first paint of that view).
+- No JavaScript exceptions during startup or view switching.
+- The backend is gone after the shell exits (`/api/health` unreachable).
+- Cold first-ever WebView2 launch: 4.8 s to the app page. Warm: 2.2–2.9 s.
+
+### 8.3 Head-to-head memory and startup
+
+Both shells used the same database (`%APPDATA%\Catlas\data`, project
+`CalcEngine`), the same 1440×920 window, a 15 s settle, and the same measurement
+script: sum of the process tree's Windows working set (≈ RSS) and private bytes.
+Each row is a separate run; ranges show the observed spread.
+
+| Process group | Electron 35 (Chromium 134) | Tauri 2 + WebView2 158 |
+| --- | --- | --- |
+| Shell / browser process | 97 MB WS / 72 MB private | **27–32 / 5–6** |
+| Renderer | 220–239 / 168–185 | **138–194 / 83–138** |
+| GPU process | **262–305 / 244–304** | 380–498 / 399–537 |
+| Utility processes | 50–51 / 14 | 42–63 / 20–21 |
+| Python backend | 117–120 / 106–109 | 117–121 / 105–109 |
+| **Total** | **763–813 / 625–668** | **890–1049 / 667–953** |
+
+Startup to the app URL (process start → CDP reports the backend origin,
+100 ms polling):
+
+| Shell | Runs |
+| --- | --- |
+| Electron 35 | 1.75 s, 2.14 s |
+| Tauri 2 debug | 2.50 s, 2.56 s, 3.12 s |
+| Tauri 2 release | 2.21 s, 2.89 s |
+
+Control experiments:
+
+- **Blank page in WebView2** (same shell, no app UI, idle backend): 425 MB total
+  WS; GPU 67 MB. So the GPU cost comes from rendering this UI, not from the
+  shell being present.
+- **Direct load** (no loading page, backend already running): 763 MB for
+  webview + shell, GPU 392 MB. Navigation between two documents is not the
+  cause either.
+- **CDP attached** does not explain it: Tauri was 890–1049 MB with CDP and
+  931–1038 MB without.
+- Electron was in a heavier persisted UI state (118 rendered nodes) than Tauri
+  (11), so the renderer comparison favours Tauri; the total still does not.
+
+### 8.4 Interpretation
+
+- The expected Tauri win is real but partial: the Rust shell is ~65–70 MB
+  lighter than Electron's main process, and the renderer is ~50–80 MB lighter.
+- That win is more than consumed by WebView2's GPU process, which is ~120–230 MB
+  larger than Electron's on this machine while rendering the same UI. The
+  result is a **net memory regression of roughly 80–240 MB**, not a reduction.
+- Startup does not improve. The Python backend still costs ~1.15–1.4 s and the
+  webview only starts after the Rust shell, so the measured app-page time is
+  equal or worse than Electron.
+- The one clear win is distribution weight: a 6.1 MB shell against a 284 MB
+  Electron runtime (the current packaged app is 354 MB). That is a packaging
+  benefit, not a speed or RAM benefit, and it shrinks once Python and the
+  TypeScript helper are bundled.
+- Neither shell changes the floor: ~110–120 MB Python plus a Chromium GPU and
+  renderer. Removing that floor needs a native renderer (option B), which the
+  existing 80–90 fps measurements do not justify.
+
+### 8.5 Outcome
+
+Stop phase A as a performance project. The shell POC stays in the repository as
+a verified experiment and as the starting point if distribution size becomes a
+product goal. Option C remains the shipped path. The remaining analysis win is
+independent of the shell: replacing the TypeScript helper (Oxc or the native
+TypeScript port) inside Python, as described in §3 step 2.
 

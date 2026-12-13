@@ -29,3 +29,8 @@ backend/build/
 backend/dist/
 backend/*.spec
 desktop/dist/
+
+# Tauri shell
+desktop-tauri/target/
+desktop-tauri/gen/
+desktop-tauri/bundle/

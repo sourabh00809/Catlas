@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Catlas</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0c0c0c;
+        color: #dbdbdb;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        max-width: 34rem;
+        padding: 2rem;
+        text-align: center;
+      }
+      .spinner {
+        width: 28px;
+        height: 28px;
+        border: 2.5px solid rgba(42, 209, 197, 0.25);
+        border-top-color: #2ad1c5;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      .spinner.hidden {
+        display: none;
+      }
+      .title {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .subtitle {
+        font-size: 12px;
+        color: #8f8f8f;
+      }
+      .error {
+        display: none;
+        font-size: 12px;
+        color: #ff9a9a;
+        white-space: pre-wrap;
+        text-align: left;
+      }
+      .error.visible {
+        display: block;
+      }
+      pre {
+        max-width: 100%;
+        max-height: 16rem;
+        overflow: auto;
+        margin: 0;
+        padding: 0.75rem;
+        border: 1px solid #2a2a2a;
+        border-radius: 8px;
+        background: #141414;
+        color: #b8b8b8;
+        font-size: 11px;
+        text-align: left;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="spinner" id="spinner"></div>
+      <div class="title">Catlas</div>
+      <div class="subtitle" id="subtitle">Starting local analysis engine…</div>
+      <div class="error" id="error"></div>
+    </div>
+    <script>
+      const subtitle = document.getElementById("subtitle");
+      const spinner = document.getElementById("spinner");
+      const errorBox = document.getElementById("error");
+
+      function fail(message, detail, logPath) {
+        spinner.classList.add("hidden");
+        subtitle.textContent = "The local analysis engine did not start.";
+        const parts = [message];
+        if (detail) parts.push("", detail);
+        if (logPath) parts.push("", `Log: ${logPath}`);
+        errorBox.textContent = parts.join("\n");
+        errorBox.classList.add("visible");
+      }
+
+      async function poll() {
+        const tauri = window.__TAURI__;
+        const invoke = tauri && tauri.core && tauri.core.invoke;
+        if (!invoke) {
+          fail("This page must run inside the Tauri shell.");
+          return;
+        }
+
+        let status;
+        try {
+          status = await invoke("backend_status");
+        } catch (error) {
+          fail("Could not read the backend status.", String(error));
+          return;
+        }
+
+        if (status.state === "ready") {
+          subtitle.textContent = `Ready in ${status.startup_ms} ms. Opening…`;
+          // Navigate the webview to the real app. The backend serves the
+          // already-built frontend, so no second server is involved.
+          window.location.replace(status.url);
+          return;
+        }
+
+        if (status.state === "failed") {
+          fail(status.error, status.excerpt, status.log_path);
+          return;
+        }
+
+        subtitle.textContent = `Starting local analysis engine… (port ${status.port})`;
+        setTimeout(poll, 150);
+      }
+
+      poll();
+    </script>
+  </body>
+</html>
