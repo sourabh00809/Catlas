@@ -141,12 +141,11 @@ class GraphBuildResult:
 
 
 class GraphBuilder:
-    def __init__(self, project_id: str, scan: ScanResult, raw_files: list[RawFile], semantic: dict | None = None):
+    def __init__(self, project_id: str, scan: ScanResult, raw_files: list[RawFile]):
         self.project_id = project_id
         self.scan = scan
         self.raw_files = raw_files
         self.files = {raw.path: raw for raw in raw_files}
-        self.semantic = semantic or {}
         self.scanned: dict[str, ScannedFile] = {item.rel_path: item for item in scan.files}
         self.nodes: dict[str, dict[str, Any]] = {}
         self.edges: dict[str, dict[str, Any]] = {}
@@ -156,7 +155,6 @@ class GraphBuilder:
         self.dir_nodes: dict[str, str] = {}
         self.file_nodes: dict[str, str] = {}
         self.symbol_nodes: dict[tuple[str, str], list[str]] = defaultdict(list)
-        self.symbol_by_line: dict[tuple[str, int], list[str]] = defaultdict(list)
         self.variable_nodes: dict[tuple[str, str], list[str]] = defaultdict(list)
         self.class_methods: dict[str, dict[str, str]] = defaultdict(dict)
         self.import_bindings: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
@@ -168,9 +166,6 @@ class GraphBuilder:
         self.api_nodes: dict[str, str] = {}
         self.model_to_db: dict[str, str] = {}
         self.unresolved_count = 0
-        self.ts_calls: dict[tuple[str, int, str], dict[str, Any]] = defaultdict(dict)
-        self.ts_imports: dict[str, dict[int, str]] = defaultdict(dict)
-        self._index_semantic()
         self._node_added = 0
 
     # =============================================================== utilities
@@ -276,7 +271,7 @@ class GraphBuilder:
                             current.append(item)
                 elif meta_key not in meta:
                     meta[meta_key] = value
-            if origin in {"static", "static:typescript-compiler-api"}:
+            if origin == "static":
                 existing["origin"] = origin
             # Attach evidence rows to the edge for reverse lookup.
             for evidence_id in evidence_ids or []:
@@ -469,7 +464,6 @@ class GraphBuilder:
                     origin="static", verified=True, node_id=node_id,
                 )
                 self.symbol_nodes[(path, symbol.qualname)].append(node_id)
-                self.symbol_by_line[(path, symbol.start_line)].append(node_id)
                 if symbol.kind == "Class":
                     self.model_to_db.setdefault(symbol.name.lower(), node_id)
                 self._contains(parent_id, node_id, evidence_id)
@@ -518,7 +512,6 @@ class GraphBuilder:
                     origin="static", verified=True, node_id=node_id,
                 )
                 self.variable_nodes[(path, variable.qualname)].append(node_id)
-                self.symbol_by_line[(path, variable.start_line)].append(node_id)
                 self._contains(parent_id, node_id, evidence_id)
             # Class method index
             for symbol in raw.symbols:
@@ -766,17 +759,8 @@ class GraphBuilder:
                         }
 
     def _resolve_js_imports(self, path: str, raw: RawFile, file_id: str) -> None:
-        semantic_imports = self.ts_imports.get(path, {})
         for imp in raw.imports:
-            target_file = None
-            if imp.resolved_file:
-                target_file = _normalize_rel(imp.resolved_file)
-            if target_file is None:
-                resolved_hint = semantic_imports.get(imp.start_line)
-                if resolved_hint:
-                    target_file = _normalize_rel(resolved_hint)
-            if target_file is None:
-                target_file = self._resolve_js_module(path, imp.module)
+            target_file = self._resolve_js_module(path, imp.module)
             evidence_id = self._add_evidence(
                 "import", path, imp.start_line, imp.end_line, imp.start_column, imp.end_column,
                 snippet=imp.snippet or _snippet_for(raw, imp.start_line, imp.end_line),
@@ -788,7 +772,7 @@ class GraphBuilder:
                 self._add_edge(
                     file_id, target_id, "IMPORTS", label=imp.module,
                     evidence_ids=[evidence_id], confidence=CONFIDENCE_VERIFIED,
-                    origin="static:typescript-compiler-api" if imp.resolved_file or semantic_imports.get(imp.start_line) else "static:tree-sitter",
+                    origin="static:tree-sitter",
                     metadata={"module": imp.module, "names": names, "type_only": imp.is_type_only,
                               "reexport": imp.is_reexport, "resolved_file": target_file},
                 )
@@ -808,6 +792,11 @@ class GraphBuilder:
                     metadata={"module": imp.module, "external": True, "type_only": imp.is_type_only},
                 )
                 self._js_import_bindings(path, raw, imp, None)
+        # Lazy imports bind names for call resolution but do not add file edges.
+        for imp in raw.dynamic_imports:
+            target_file = self._resolve_js_module(path, imp.module)
+            if target_file and target_file in self.file_nodes:
+                self._js_import_bindings(path, raw, imp, target_file)
 
     def _js_import_bindings(self, path: str, raw: RawFile, imp: RawImport, target_file: str | None) -> None:
         bindings = self.import_bindings[path]
@@ -840,8 +829,8 @@ class GraphBuilder:
                 candidates.append(alias)
             if not specifier.startswith("@"):
                 candidates.append(specifier)
-        extensions = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]
-        indexes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]
+        extensions = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".d.ts"]
+        indexes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".d.ts"]
         for candidate in candidates:
             normalized = candidate.lstrip("./") if candidate.startswith("./") else candidate
             for ext in extensions:
@@ -894,46 +883,6 @@ class GraphBuilder:
                         self.export_maps[path].setdefault(name, target_node)
 
     # --------------------------------------------------------------- calls
-    def _index_semantic(self) -> None:
-        for call in self.semantic.get("calls", []) or []:
-            key = (call.get("file"), call.get("line"), call.get("name") or "")
-            self.ts_calls[key] = call
-        for path, info in (self.semantic.get("files") or {}).items():
-            for imp in info.get("imports", []) or []:
-                if imp.get("resolved"):
-                    self.ts_imports[path][imp.get("line")] = imp["resolved"]
-
-    def _node_for_target(self, target_file: str, target_line: int, target_name: str | None,
-                         prefer_constructor: bool = False) -> str | None:
-        if not target_file or not target_line:
-            if target_file and target_name:
-                return self._lookup_in_file(target_file, target_name)
-            return None
-        candidates = list(self.symbol_by_line.get((target_file, target_line), []))
-        if not candidates:
-            # LOCATION can differ by a line for variable declarations; search a small window.
-            for delta in (1, -1, 2, -2):
-                candidates.extend(self.symbol_by_line.get((target_file, target_line + delta), []))
-        if not candidates and target_name:
-            cands = self.symbol_nodes.get((target_file, target_name))
-            if cands:
-                candidates = list(cands)
-        if prefer_constructor and candidates:
-            for candidate in candidates:
-                node = self.nodes[candidate]
-                if node["type"] == "Class":
-                    methods = self.class_methods.get(candidate, {})
-                    ctor = methods.get("constructor") or methods.get("__init__")
-                    if ctor:
-                        return ctor
-        candidates = [item for item in candidates if self.nodes[item]["type"] not in {"Variable"}]
-        if not candidates:
-            return None
-        # Prefer executable declarations over classes when a line has several nodes.
-        preference = {"Function": 0, "Method": 1, "Component": 2, "Test": 3, "Class": 4, "Interface": 5}
-        candidates.sort(key=lambda item: preference.get(self.nodes[item]["type"], 9))
-        return candidates[0]
-
     def _resolve_calls(self) -> None:
         for path, raw in self.files.items():
             file_id = self.file_nodes.get(path)
@@ -941,24 +890,7 @@ class GraphBuilder:
                 continue
             for call in raw.calls:
                 source_id = self._source_for_caller(path, call.caller_qualname) or file_id
-                target_id = None
-                resolution = None
-                if call.resolved_file:
-                    target_file = _normalize_rel(call.resolved_file)
-                    if call.resolved_line:
-                        target_id = self._node_for_target(target_file, call.resolved_line, call.resolved_name, prefer_constructor=call.is_new)
-                        resolution = "typescript-compiler-api"
-                if target_id is None:
-                    key = (path, call.start_line, call.name)
-                    semantic = self.ts_calls.get(key)
-                    if semantic:
-                        target_id = self._node_for_target(_normalize_rel(semantic.get("target_file", "")),
-                                                          int(semantic.get("target_line") or 0),
-                                                          semantic.get("target_name"), prefer_constructor=call.is_new)
-                        resolution = "typescript-compiler-api"
-                if target_id is None:
-                    target_id = self._resolve_call_fallback(path, raw, call, source_id)
-                    resolution = "symbol-table"
+                target_id = self._resolve_call_fallback(path, raw, call, source_id)
                 if target_id is None:
                     continue
                 if target_id == source_id and call.caller_qualname is None and call.name == "":
@@ -972,12 +904,12 @@ class GraphBuilder:
                 label = call.name
                 self._add_edge(
                     source_id, target_id, "CALLS", label=label, evidence_ids=[evidence_id],
-                    confidence=CONFIDENCE_VERIFIED if resolution == "typescript-compiler-api" else CONFIDENCE_STATIC,
-                    origin="static:typescript-compiler-api" if resolution == "typescript-compiler-api" else "static:resolved",
+                    confidence=CONFIDENCE_STATIC,
+                    origin="static:resolved",
                     metadata={
                         "call_sites": [{"line": call.start_line, "snippet": _clean_snippet(call.snippet, 200)}],
                         "receiver": call.receiver, "args": call.args[:12], "is_new": call.is_new,
-                        "resolution": resolution,
+                        "resolution": "symbol-table",
                     },
                 )
                 # Data movement that is statically known from the call site.
@@ -1456,18 +1388,12 @@ class GraphBuilder:
             file_id = self.file_nodes.get(path)
             if file_id is None:
                 continue
-            candidate_map: dict[int, dict[str, Any]] = {}
-            if raw.language != "python":
-                for item in self.semantic.get("jsx", []) or []:
-                    if item.get("file") == path:
-                        candidate_map[item.get("line", 0)] = item
             for ref in raw.refs:
                 source_id = self._source_for_caller(path, ref.source_qualname) or file_id
                 target_id = None
-                target_file = ref.target_file or (candidate_map.get(ref.start_line, {}) or {}).get("target_file")
-                target_line = ref.target_line or (candidate_map.get(ref.start_line, {}) or {}).get("target_line")
-                if target_file and target_line:
-                    target_id = self._node_for_target(_normalize_rel(target_file), int(target_line), ref.target_name)
+                target_file = ref.target_file
+                if target_file:
+                    target_id = self._lookup_in_file(target_file, ref.target_name)
                 if target_id is None:
                     binding = self.import_bindings.get(path, {}).get(ref.target_name)
                     if binding:
@@ -1493,8 +1419,8 @@ class GraphBuilder:
                     source_id, target_id, edge_type,
                     label="renders" if ref.kind == "jsx" else ref.target_name,
                     evidence_ids=[evidence_id],
-                    confidence=CONFIDENCE_VERIFIED if target_file else CONFIDENCE_STATIC,
-                    origin="static:typescript-compiler-api" if target_file else "static:resolved",
+                    confidence=CONFIDENCE_STATIC,
+                    origin="static:resolved",
                     metadata={"reference": ref.kind, "target": ref.target_name},
                 )
 
@@ -2028,8 +1954,8 @@ class GraphBuilder:
             "has_data_flow": sum(edge_types.get(item, 0) for item in ("PASSES_DATA_TO", "RETURNS_TO")) > 0,
             "languages": sorted(languages.keys()),
             "frameworks": self.scan.frameworks,
-            "semantic_engine": "typescript-compiler-api + python-ast + tree-sitter",
-            "typescript_semantic": bool(self.semantic.get("ok")),
+            "semantic_engine": "static symbol table + python-ast + tree-sitter",
+            "typescript_semantic": False,
             "limitations": [
                 "Static analysis cannot see runtime control flow, reflection, dependency injection, or dynamic dispatch.",
                 "Execution Flow shows statically resolved call paths, not an execution trace.",
@@ -2112,10 +2038,6 @@ def _snippet_for(raw: RawFile, start: int, end: int, limit: int = 500) -> str:
         text = "\n".join(str(item) for item in lines[max(0, start - 1):min(end, len(lines))])
         return _clean_snippet(text, limit)
     return ""
-
-
-def _normalize_rel(path: str) -> str:
-    return path.replace("\\", "/").lstrip("./") if path and not path.startswith("../") else path.replace("\\", "/")
 
 
 def guess_provider(host: str) -> str | None:

@@ -146,6 +146,41 @@ def _type_text(node: Node | None) -> str | None:
     return text or None
 
 
+def _pattern_names(pattern: Node | None) -> list[dict[str, Any]]:
+    """Names bound by a `const`/callback pattern from a dynamic import."""
+    if pattern is None:
+        return []
+    if pattern.type == "identifier":
+        return [{"name": "*", "alias": _text(pattern), "kind": "namespace"}]
+    names: list[dict[str, Any]] = []
+    if pattern.type == "object_pattern":
+        for child in _named_children(pattern):
+            if child.type == "shorthand_property_identifier_pattern":
+                text = _text(child)
+                names.append({"name": text, "alias": text, "kind": "named"})
+            elif child.type == "pair_pattern":
+                key = child.child_by_field_name("key") or (_named_children(child) or [None])[0]
+                value = child.child_by_field_name("value") or (_named_children(child) or [None])[-1]
+                if key is None or value is None:
+                    continue
+                alias = _text(value) if value.type == "identifier" else _text(key)
+                names.append({"name": _text(key), "alias": alias, "kind": "named"})
+    return names
+
+
+def _parameter_pattern(formal: Node | None) -> Node | None:
+    children = _named_children(formal)
+    if not children:
+        return None
+    child = children[0]
+    if child.type in {"required_parameter", "optional_parameter"}:
+        for named in _named_children(child):
+            if named.type in {"identifier", "object_pattern", "array_pattern"}:
+                return named
+        return None
+    return child
+
+
 def _extract_params(formal: Node | None) -> list[dict[str, Any]]:
     params = []
     for child in _named_children(formal):
@@ -854,12 +889,21 @@ class JsTsAnalyzer:
             args_node = _child_of_type(node, "arguments")
             is_new = True
         else:
-            func = _child_of_type(node, "identifier", "member_expression", "call_expression", "parenthesized_expression")
+            func = _child_of_type(
+                node, "import", "identifier", "member_expression", "call_expression",
+                "parenthesized_expression",
+            )
+            if func is not None and func.type == "import":
+                self._dynamic_import(node)
+                return
             target_expr = _short(_text(func), 200) if func is not None else ""
             name = target_expr.rsplit(".", 1)[-1].strip()
             if name.endswith(")"):
                 name = name.split("(")[0].rsplit(".", 1)[-1]
             receiver = target_expr.rsplit(".", 1)[0] if "." in target_expr else None
+            # `import("x").then(cb)` is a dynamic import, not a call to `then`.
+            if receiver and "import(" in receiver:
+                return
             args_node = _child_of_type(node, "arguments")
             is_new = False
             if target_expr in {"require", "module.require"}:
@@ -905,6 +949,76 @@ class JsTsAnalyzer:
         ))
         self._detect_api(node, caller, name, receiver, args, loc)
         self._detect_db(node, caller, name, receiver, args, loc)
+
+    def _dynamic_import(self, node: Node) -> None:
+        """Record `import("x")` so lazy imports can bind cross-file calls.
+
+        Dynamic imports deliberately do not become file-level IMPORTS edges;
+        they only contribute call/resolution bindings.
+        """
+        args = _child_of_type(node, "arguments")
+        children = _named_children(args) if args is not None else []
+        module = _string_value(children[0]) if children else None
+        if not module:
+            return
+        names = self._dynamic_import_names(node)
+        if not names:
+            return
+        loc = _loc(node, self.lines_bytes)
+        self.raw.dynamic_imports.append(RawImport(
+            module=module, names=names, is_dynamic=True, **loc,
+            snippet=_snippet(self.lines, loc["start_line"], loc["end_line"]),
+        ))
+        self.imported_modules.add(module.split("/")[0].lstrip("@"))
+
+    def _dynamic_import_names(self, node: Node) -> list[dict[str, Any]]:
+        # import("x").then((mod) => ...) / .then(({ a }) => ...)
+        member = node.parent
+        if member is not None and member.type == "member_expression":
+            prop = member.child_by_field_name("property")
+            call = member.parent
+            if _text(prop) == "then" and call is not None and call.type == "call_expression":
+                args = _child_of_type(call, "arguments")
+                children = _named_children(args) if args is not None else []
+                callback = children[0] if children else None
+                if callback is not None and callback.type in {"arrow_function", "function_expression"}:
+                    names = _pattern_names(
+                        _parameter_pattern(_child_of_type(callback, "formal_parameters"))
+                    )
+                    if names:
+                        return names
+        declarator = node
+        while declarator is not None and declarator.type not in {
+            "variable_declarator", "assignment_expression", "program", "statement_block",
+        }:
+            declarator = declarator.parent
+        if declarator is not None and declarator.type == "variable_declarator":
+            pattern = declarator.child_by_field_name("name")
+            if pattern is None:
+                pattern = _child_of_type(
+                    declarator, "identifier", "object_pattern", "array_pattern",
+                )
+            if pattern is not None:
+                if pattern.type in {"identifier", "object_pattern"}:
+                    return _pattern_names(pattern)
+                if pattern.type == "array_pattern":
+                    index = self._array_index_for(declarator, node)
+                    patterns = _named_children(pattern)
+                    if index is not None and index < len(patterns):
+                        return _pattern_names(patterns[index])
+        return []
+
+    def _array_index_for(self, declarator: Node, node: Node) -> int | None:
+        """Position of this import inside `Promise.all([import(a), import(b)])`."""
+        named = _named_children(declarator)
+        value = named[-1] if named else None
+        array = _descendant_of_type(value, "array")
+        if array is None:
+            return None
+        for index, child in enumerate(_named_children(array)):
+            if child.start_byte <= node.start_byte and node.end_byte <= child.end_byte:
+                return index
+        return None
 
     def _detect_api(self, node: Node, caller: str | None, name: str, receiver: str | None, args: list[str], loc: dict[str, int]) -> None:
         if not args:

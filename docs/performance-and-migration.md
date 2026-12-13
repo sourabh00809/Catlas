@@ -3,7 +3,9 @@
 Status: **research complete. Option C (optimise the current stack) is implemented
 and measured. The phase A Tauri shell proof of concept is built and measured; on
 this Windows machine it does not reduce memory or startup time, so the migration
-is paused pending a product decision.**
+is paused pending a product decision. The TypeScript semantic helper has since
+been deleted entirely (§9): the static symbol table now does all JS/TS
+resolution, with golden-graph parity on the fixture corpus.**
 Measured 2026-12-13 against the working tree at `D:\projects\code-atlas`
 (0.1.0, Electron 35, FastAPI + SQLAlchemy + SQLite, React 18 + React Flow).
 
@@ -67,7 +69,8 @@ Warm (incremental) analysis of the same tree: **~1.59 s**. Peak backend RSS
 during analysis: ~110 MB. The bottleneck is unambiguous: spawning Node and
 loading the TypeScript compiler API in `backend/tools/ts-semantic/analyze.mjs`
 dominates the cold path. Tree-sitter parsing — the part people usually blame —
-is *not* the problem.
+is *not* the problem. (That helper no longer exists; see §9 for the removal
+and its measurements.)
 
 ### 1.4 Graph view latency (the "laggy UI" symptom)
 
@@ -320,7 +323,8 @@ because type-based call resolution is not something a parser alone provides.
 
 - First cold analysis remains dominated by `ts.createProgram` (parsing ~440
   `.d.ts` files). Measured variants (`types: []`, reduced `lib`) saved only
-  ~13% and were rejected as not worth a semantic change.
+  ~13% and were rejected as not worth a semantic change. (Resolved in §9 by
+  deleting the helper entirely.)
 - The desktop shell and Python runtime baseline (~813 MB with the project
   loaded) are unchanged by C. Phase A was expected to answer this; see §8.
 - Canvas behavior at 600–2,500 nodes is still unmeasured.
@@ -420,5 +424,78 @@ Stop phase A as a performance project. The shell POC stays in the repository as
 a verified experiment and as the starting point if distribution size becomes a
 product goal. Option C remains the shipped path. The remaining analysis win is
 independent of the shell: replacing the TypeScript helper (Oxc or the native
-TypeScript port) inside Python, as described in §3 step 2.
+TypeScript port) inside Python, as described in §3 step 2. (§9 took a simpler
+route: the helper was deleted, not replaced.)
+
+---
+
+## 9. Implemented: TypeScript helper removal (2026-12-13)
+
+**Decision: delete `backend/tools/ts-semantic/` entirely, instead of porting it
+to Oxc.** Corpus measurements showed the helper added only ~0.2–0.6% of edges
+over the static symbol table — and the additions were mostly noise
+(interface-property calls, a self-call) rather than real relationships. Two
+genuine static gaps accounted for almost everything real that was missing, and
+both were fixed in the static resolver instead:
+
+- `.d.ts` declaration files are now tried as module-resolution targets
+  (`frontend/src/desktop.d.ts` imports from `AccountDialog.tsx` and
+  `TitleBar.tsx` resolve again).
+- Dynamic `import()` now contributes name bindings (`const { greet } = await
+  import(...)`, `mod.greet(...)`), so calls on lazily loaded modules resolve.
+  It deliberately emits **no** `IMPORTS` edge — a lazy import is a binding,
+  not a static dependency.
+
+### 9.1 Parity evidence
+
+Golden graphs (same tree, scan+parse+build harness; edge identity = type,
+source, target, label) before/after:
+
+| Corpus | Old, helper on | Old, static only | New static | Notes |
+| --- | --- | --- | --- | --- |
+| taskflow (example) | 504 edges | 501 | **501** | New = old static exactly. The 3 helper-only edges are noise (a `handler` self-call and two interface-property calls). Through the real pipeline harness (which also analyzes empty `__init__.py` files) old and new produce the *identical* 230-node / 505-edge graph, same SHA-256 (`284c5809…`). That digest is now pinned by `test_taskflow_golden_graph_matches_snapshot`. |
+| CalcEngine | 5,923 | 5,884 | **5,890** | New = old static + the recovered dynamic-import edges (net +6: `CalculatorShell → getCalculatorBySlug`, `handleExportPDF → generateCalculatorPDF`, their `PASSES_DATA_TO`/`RETURNS_TO`, the lazy `Navbar → CommandPalette` `USES`, and the module aggregate updating 46 → 48 calls). The 39 helper-only edges are gone. |
+| This repo | 6,843 | — | **6,831** | Same tree both runs (capture harness). Helper-only edges removed; the 2 `.d.ts` `IMPORTS` edges above are present in the new graph. Node counts identical in all three corpora. |
+
+What is lost, honestly: type-based resolution for genuinely ambiguous calls.
+Those now resolve statically or land in `unresolved_calls` like any other
+dynamic dispatch — they are no longer guessed from types. In the corpora above
+that cost netted ~0.2–0.6% of edges, predominantly noise.
+
+### 9.2 Cold-analysis time (helper deleted)
+
+Single runs on this Windows machine (Node v24), scan+parse+(helper)+build,
+excluding persistence:
+
+| Corpus (JS/TS files) | With helper | New static | Helper share of old total |
+| --- | --- | --- | --- |
+| taskflow (13) | 0.88 s (helper 0.81 s) | **0.06 s** | 92% |
+| This repo (60) | 5.48 s (helper 4.00 s) | **1.42 s** | 73% |
+| CalcEngine (170) | 7.73 s (helper 4.70 s) | **3.20 s** | 61% |
+
+### 9.3 What changed
+
+- `backend/tools/ts-semantic/` deleted (tracked helper + its `node_modules`).
+- `pipeline.py`: helper invocation, fingerprint and merge removed; the
+  `semantic` stage now reports the static pass (`engine: static-symbol-table`).
+- `graph_builder.py`: semantic branches removed; resolution is
+  `symbol-table` / `static:resolved` (`CONFIDENCE_STATIC`). Capabilities now
+  report `semantic_engine: "static symbol table + python-ast + tree-sitter"`
+  and `typescript_semantic: false`.
+- `facts.py` / `js_analyzer.py`: `RawImport.is_dynamic`, `RawFile.dynamic_imports`,
+  dynamic-import extraction.
+- `ANALYSIS_VERSION` 8 → 9 (cached parse data changed; stale caches reparse).
+- `SemanticCache` model removed. Existing databases keep an orphaned
+  `semantic_cache` table; it is never read or written again and does not
+  affect `create_all`.
+- Desktop packaging: no `ts-semantic` extraResource, no
+  `CODE_ATLAS_NODE_BIN` / `CODE_ATLAS_NODE_RUN_AS_NODE` /
+  `CODE_ATLAS_TS_HELPER_DIR` env vars in `desktop/main.cjs`, and the helper
+  `npm ci` step removed from `.github/workflows/build-desktop.yml`. The
+  backend no longer needs Node.js at runtime at all.
+- Tests: 56 backend tests pass, including new `.d.ts`, dynamic-import and
+  golden-snapshot tests in `tests/test_graph_builder.py`.
+
+Option C remains the shipped path; the Tauri POC stays as a verified
+experiment (§8).
 

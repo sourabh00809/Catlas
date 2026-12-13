@@ -2,27 +2,10 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from app.analysis.facts import RawFile
-from app.analysis.pipeline import _semantic_fingerprint, run_analysis
+from app.analysis.pipeline import run_analysis
 from app.config import ANALYSIS_VERSION
 from app.db import SessionLocal
 from app.models import AnalysisCache
-
-
-def test_semantic_fingerprint_tracks_content_and_is_stable(tmp_path):
-    def raw(content_hash: str) -> RawFile:
-        return RawFile(
-            path="src/app.ts",
-            language="typescript",
-            content_hash=content_hash,
-            line_count=1,
-            engine="typescript-compiler-api",
-        )
-
-    first = _semantic_fingerprint(str(tmp_path), [raw("hash-a")])
-    assert _semantic_fingerprint(str(tmp_path), [raw("hash-a")]) == first
-    assert _semantic_fingerprint(str(tmp_path), [raw("hash-b")]) != first
-    assert _semantic_fingerprint(str(tmp_path), [raw("hash-a"), raw("hash-b")]) != first
 
 
 def test_incremental_analysis_reuses_cached_files(example_project_id):
@@ -31,9 +14,11 @@ def test_incremental_analysis_reuses_cached_files(example_project_id):
     assert result["changed_files"] == 0
     assert result["stats"]["node_count"] > 100
     assert result["stats"]["edge_count"] > 100
-    # No source changed, so the TypeScript semantic pass is skipped.
-    assert result["semantic"]["ok"] is False
-    assert result["semantic"]["skipped"]
+    # Resolution is now a deterministic static pass, so an unchanged project
+    # still reports the same semantic engine instead of a skipped helper.
+    assert result["semantic"]["ok"] is True
+    assert result["semantic"]["engine"] == "static-symbol-table"
+    assert result["semantic"]["skipped"] is None
 
 
 def test_stale_cache_version_is_repaired(example_project_id):

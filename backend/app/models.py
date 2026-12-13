@@ -177,21 +177,6 @@ class AnalysisJob(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
-class SemanticCache(Base):
-    """Last successful TypeScript helper output, keyed by every input it read.
-
-    Building a compiler program costs seconds; reusing the result for identical
-    JS/TS sources, tsconfig and package manifests costs one JSON read. Rows are
-    capped by the pipeline so this table cannot grow without bound.
-    """
-
-    __tablename__ = "semantic_cache"
-
-    fingerprint: Mapped[str] = mapped_column(String(64), primary_key=True)
-    payload: Mapped[dict] = mapped_column(JSON)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-
-
 class Explanation(Base):
     __tablename__ = "explanations"
     __table_args__ = (

@@ -26,7 +26,8 @@ there is a single local process at `127.0.0.1:8756`.
 2. **A relationship without evidence is not a verified edge.** Edges carry an
    origin, confidence and evidence ids. Unknown calls are recorded as unresolved.
 3. **Analyzed code is never executed.** Python is read with `ast`; JS/TS is read
-   with tree-sitter and the TypeScript compiler API in memory.
+   with tree-sitter only. Resolution is a static symbol-table pass in the
+   backend; there is no helper subprocess.
 4. **Nothing leaves the machine by default.** AI is disabled and loopback-only
    unless the user explicitly configures and consents to an external provider.
 5. **Every path operation is sandboxed.** File reads resolve inside the selected
@@ -42,7 +43,7 @@ there is a single local process at `127.0.0.1:8756`.
 | `app/analysis/scanner.py` | Metadata walk, language detection, `.gitignore` handling, skip rules |
 | `app/analysis/python_analyzer.py` | Python AST → raw facts |
 | `app/analysis/js_analyzer.py` | tree-sitter JS/TS/TSX → raw facts + symbol tables |
-| `app/analysis/pipeline.py` | Incremental orchestration, cache, TypeScript helper, persistence |
+| `app/analysis/pipeline.py` | Incremental orchestration, cache, persistence |
 | `app/analysis/graph_builder.py` | Resolution into nodes, edges and evidence |
 | `app/analysis/views.py` | Read-only projections for the eight graph views, child counts and one-level expansion |
 | `app/analysis/watcher.py` | Per-project watchdog observers |
@@ -50,7 +51,6 @@ there is a single local process at `127.0.0.1:8756`.
 | `app/events.py` | In-process SSE broker |
 | `app/services/` | Projects, inspector, search, suggestions, workflows |
 | `app/ai/` | Consent, context building/redaction, providers, explanation cache |
-| `backend/tools/ts-semantic/analyze.mjs` | Read-only TypeScript Compiler API helper |
 
 ## Data model
 
@@ -61,7 +61,6 @@ SQLite lives at `backend/data/code_atlas.sqlite3` by default.
 | `projects` | Root path, status, stats, capabilities, analysis version, watcher flag |
 | `file_records` | Every scanned file: language, size, mtime, content hash, parse status |
 | `analysis_cache` | Per-file raw parse facts keyed by content hash (incremental reuse) |
-| `semantic_cache` | Recent TypeScript helper output keyed by every resolution input; capped at 3 rows |
 | `nodes` | Typed graph nodes with file/line ranges, properties, origin, confidence |
 | `edges` | Typed directed relationships with origin, confidence, evidence ids |
 | `evidence` | Snippets anchored to a node or edge, with file/line range and hash |
@@ -86,11 +85,10 @@ without duplicating the rest of the graph.
    their source read.
 2. **Parse** (`parsing`, ~16–50%) — parse only changed source files in a bounded
    thread pool. Results are cached with `analysis_version` and content hash.
-3. **Semantic pass** (`semantic`, ~55%) — for JS/TS changes, run the TypeScript
-   helper to resolve modules, imports, calls and JSX. If unavailable, log the
-   reason and continue with tree-sitter facts. Results are reused from memory or
-   the capped `semantic_cache` table when every JS/TS content hash, the nearest
-   `tsconfig.json`, the package manifests and the helper itself are unchanged.
+3. **Semantic pass** (`semantic`, ~55%) — resolve imports, calls and references
+   with the static symbol table built from the parse facts (module specifiers,
+   including `.d.ts` declaration files and dynamic `import()` bindings). This is
+   an in-process pass over cached/fresh `RawFile` facts; no subprocess runs.
 4. **Build** (`graph`, ~68%) — resolve symbols, imports, calls, inheritance,
    component usage, data flow, API requests and database access into nodes,
    edges and evidence.
@@ -126,9 +124,11 @@ resolved only when statically knowable.
 
 **JavaScript/TypeScript** — tree-sitter grammars provide structural facts:
 imports/exports, functions, classes, interfaces, components, JSX usage, calls,
-`extends`/`implements`, tests and unresolved dynamic calls. The TypeScript
-Compiler API helper adds semantic module resolution and typed call targets
-without executing the project.
+`extends`/`implements`, tests and unresolved dynamic calls. `GraphBuilder`
+resolves module specifiers (including `.d.ts` files) and call targets against
+a static symbol table built from those facts, and records dynamic `import()`
+bindings so calls on lazily loaded modules resolve without emitting a
+dependency edge for the lazy import itself.
 
 **Unresolved calls** — a call whose target cannot be determined (dynamic
 dispatch, computed member, reflection, callback parameter) is not emitted as a
@@ -321,7 +321,8 @@ API ↔ AI provider.
 - Evidence snippets and AI context pass through `redact_secrets`.
 - Analysis limits cap file size, file count, scan time and total bytes.
 - No `subprocess`, `eval` or import of analyzed code exists in the analysis
-  path. The TypeScript helper type-checks in memory only.
+  path. JS/TS is parsed with tree-sitter only; nothing about the analyzed
+  project is executed.
 - AI requests use `trust_env=False`, no redirects, bounded context, and an
   explicit consent gate for non-loopback endpoints.
 

@@ -36,6 +36,7 @@ class RawImport:
     resolved_file: str | None = None
     is_type_only: bool = False
     is_reexport: bool = False
+    is_dynamic: bool = False
 
 
 @dataclass
@@ -168,6 +169,10 @@ class RawFile:
     symbols: list[RawSymbol] = field(default_factory=list)
     variables: list[RawVariable] = field(default_factory=list)
     imports: list[RawImport] = field(default_factory=list)
+    # `import("…")` expressions contribute bindings and call targets, but they
+    # are not file-level dependency edges. Keeping them separate preserves the
+    # existing graph shape while letting the resolver follow lazy imports.
+    dynamic_imports: list[RawImport] = field(default_factory=list)
     exports: list[RawExport] = field(default_factory=list)
     calls: list[RawCall] = field(default_factory=list)
     refs: list[RawRef] = field(default_factory=list)
@@ -192,6 +197,7 @@ class RawFile:
             symbols=[RawSymbol(**item) for item in data.get("symbols", [])],
             variables=[RawVariable(**item) for item in data.get("variables", [])],
             imports=[RawImport(**item) for item in data.get("imports", [])],
+            dynamic_imports=[RawImport(**item) for item in data.get("dynamic_imports", [])],
             exports=[RawExport(**item) for item in data.get("exports", [])],
             calls=[RawCall(**item) for item in data.get("calls", [])],
             refs=[RawRef(**item) for item in data.get("refs", [])],

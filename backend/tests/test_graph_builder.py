@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -184,3 +186,100 @@ def test_no_false_positive_database_or_builtin_nodes(example_graph):
     call_labels = {edge["label"] for edge in result.edges if edge["type"] == "CALLS"}
     assert "all" not in call_labels
     assert "println" not in call_labels
+
+
+def test_declaration_file_imports_resolve(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "bridge.d.ts").write_text(
+        "export interface Bridge {\n"
+        "  ping(): void;\n"
+        "}\n"
+        "export declare const bridge: Bridge;\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "src" / "use.ts").write_text(
+        "import type { Bridge } from './bridge';\n"
+        "\n"
+        "export function read(bridge: Bridge) {\n"
+        "  return bridge;\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    _builder, result = _build_example(str(tmp_path))
+    edges = {(edge["source_id"], edge["target_id"], edge["type"]) for edge in result.edges}
+    use_file = [node for node in result.nodes if node["type"] == "File" and node["file_path"] == "src/use.ts"]
+    bridge_file = [node for node in result.nodes if node["type"] == "File" and node["file_path"] == "src/bridge.d.ts"]
+    assert use_file and bridge_file
+    assert (use_file[0]["id"], bridge_file[0]["id"], "IMPORTS") in edges
+
+
+def test_dynamic_import_binds_calls_without_dependency_edges(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "util.ts").write_text(
+        "export function greet(name: string): string {\n"
+        "  return name;\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "src" / "app.ts").write_text(
+        "export async function load() {\n"
+        "  const mod = await import('./util');\n"
+        "  return mod.greet('x');\n"
+        "}\n"
+        "\n"
+        "export async function loadNamed() {\n"
+        "  const { greet } = await import('./util');\n"
+        "  return greet('y');\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    _builder, result = _build_example(str(tmp_path))
+    by_name = {node["name"]: node for node in result.nodes if node["type"] == "Function"}
+    greet = by_name["greet"]
+    edges = {(edge["source_id"], edge["target_id"], edge["type"]) for edge in result.edges}
+    assert (by_name["load"]["id"], greet["id"], "CALLS") in edges
+    assert (by_name["loadNamed"]["id"], greet["id"], "CALLS") in edges
+    # Lazy imports are bindings only; they must not add file dependency edges.
+    imports = [
+        edge for edge in result.edges
+        if edge["type"] == "IMPORTS" and edge["label"] == "./util"
+    ]
+    assert imports == []
+
+
+def _stable_graph_digest(result) -> str:
+    nodes = {node["id"]: node for node in result.nodes}
+
+    def label(node_id: str) -> str:
+        node = nodes[node_id]
+        if node.get("type") == "File":
+            return f"file:{node.get('file_path')}"
+        return f"{node.get('type')}:{node.get('file_path')}:{node.get('start_line')}:{node.get('name')}"
+
+    signature = sorted(
+        (edge["type"], label(edge["source_id"]), label(edge["target_id"]), edge.get("label") or "")
+        for edge in result.edges
+    )
+    return hashlib.sha256(json.dumps(signature, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def test_taskflow_golden_graph_matches_snapshot(example_root):
+    """Golden parity for the static resolver.
+
+    Regenerate only when a resolution change is intentional:
+        python -m pytest backend/tests/test_graph_builder.py::test_taskflow_golden_graph_matches_snapshot
+    prints the new digest on failure; update the constant below and document the
+    difference in docs/performance-and-migration.md.
+    """
+    _builder, result = _build_example(example_root)
+    assert len(result.nodes) == 230
+    # 505, not 501: the old capture harness skipped empty `__init__.py` files.
+    # The real pipeline analyzes them, so they contribute file nodes and
+    # CONTAINS/IMPORTS edges here. The pre-removal backend produces the same
+    # 505-edge graph and digest through this harness.
+    assert len(result.edges) == 505
+    assert Counter(edge["type"] for edge in result.edges)["CALLS"] == 57
+    assert _stable_graph_digest(result) == (
+        "284c5809393883db88e0927b0a477152025e266bb969114d11a243b77ddc732b"
+    )
+

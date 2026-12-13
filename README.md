@@ -125,9 +125,10 @@ and verify the analyzer.
 - Windows, macOS or Linux
 
 The Python analyzer uses the standard `ast` module plus tree-sitter grammars for
-JavaScript/TypeScript. A read-only TypeScript Compiler API helper adds semantic
-import/call resolution for JS/TS; the app falls back to tree-sitter symbol tables
-if the helper is not installed.
+JavaScript/TypeScript. JS/TS imports and calls are resolved by a static symbol
+table in the backend — there is no Node.js semantic helper subprocess anymore
+(see `docs/performance-and-migration.md` §9). Node.js is only needed for the
+frontend/desktop tooling.
 
 ## Quick start
 
@@ -148,17 +149,7 @@ On macOS/Linux, activate with `source .venv/bin/activate`.
 The API listens on `http://127.0.0.1:8756`; interactive docs are at
 `http://127.0.0.1:8756/docs`.
 
-### 2. TypeScript semantic helper (recommended)
-
-```powershell
-cd backend/tools/ts-semantic
-npm install
-```
-
-This installs the TypeScript compiler used for in-memory, read-only analysis. It
-never runs project code.
-
-### 3. Frontend
+### 2. Frontend
 
 In a second terminal:
 
@@ -171,7 +162,7 @@ npm run dev
 Open `http://127.0.0.1:5173`. The Vite dev server proxies `/api` to the backend on
 port 8756.
 
-### 4. Open a project
+### 3. Open a project
 
 1. Click the project chip in the title bar to open the project picker.
 2. Browse to a folder (for example `examples/taskflow`) or pick an existing project.
@@ -193,7 +184,7 @@ built frontend from `frontend/dist` when it exists.
 ### Desktop app (Windows, macOS, Linux)
 
 Code Atlas can also run and be packaged as a cross-platform Electron desktop app
-with a standalone bundled backend (no Python or Node.js required by end users):
+with a standalone bundled backend (no Python required by end users):
 
 ```powershell
 # 1. Build the frontend
@@ -426,7 +417,6 @@ backend/
     jobs.py       background analysis manager + SSE events
     security.py   path sandboxing, secret detection/redaction
     models.py     SQLAlchemy schema (nodes, edges, evidence, cache, ...)
-  tools/ts-semantic/  read-only TypeScript Compiler API helper
   tests/          Pytest suite
 frontend/
   src/

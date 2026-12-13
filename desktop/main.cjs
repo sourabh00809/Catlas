@@ -101,8 +101,6 @@ function startBackend(port) {
     CODE_ATLAS_HOST: "127.0.0.1",
     CODE_ATLAS_PORT: String(port),
     CODE_ATLAS_DATA_DIR: dataDir,
-    CODE_ATLAS_NODE_BIN: process.execPath,
-    CODE_ATLAS_NODE_RUN_AS_NODE: "1",
   };
 
   if (app.isPackaged) {
@@ -114,7 +112,6 @@ function startBackend(port) {
     const env = {
       ...commonEnv,
       CODE_ATLAS_FRONTEND_DIST: path.join(process.resourcesPath, "frontend", "dist"),
-      CODE_ATLAS_TS_HELPER_DIR: path.join(process.resourcesPath, "ts-semantic"),
     };
     backendProcess = spawn(binaryPath, [], {
       cwd: path.dirname(binaryPath),

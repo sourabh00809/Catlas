@@ -45,10 +45,6 @@ jobs:
         working-directory: backend
         run: python build_backend.py
 
-      - name: Install TypeScript semantic helper dependencies
-        working-directory: backend/tools/ts-semantic
-        run: npm ci
-
       - name: Build frontend
         working-directory: frontend
         run: |

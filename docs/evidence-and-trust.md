@@ -24,7 +24,7 @@ snippets and can open the file at those lines.
 | `static` | Direct syntax (declarations, imports, class headers, literals) | Verified |
 | `static:python-ast` | Python `ast` node | Verified |
 | `static:tree-sitter` | tree-sitter syntax node | Verified |
-| `static:typescript-compiler-api` | TypeScript Compiler API resolution | Verified |
+| `static:typescript-compiler-api` | Legacy TypeScript helper resolution (only in databases written before `ANALYSIS_VERSION` 9) | Verified at the time; no longer produced |
 | `static:resolved` | Static symbol-table resolution | Strong, still static |
 | `static:path-match` | Import path matches a project file | Strong |
 | `static:call-graph` | Call edge derived from a resolved call graph | Strong |
@@ -39,7 +39,7 @@ confidence is high.
 
 | Score | UI label | Meaning |
 | --- | --- | --- |
-| `>= 0.95` | verified | Directly supported by syntax or compiler resolution |
+| `>= 0.95` | verified | Directly supported by syntax or static symbol-table resolution |
 | `0.80 – 0.94` | likely | Strong static inference (for example path matching) |
 | `< 0.80` | inferred | Heuristic grouping or convention |
 | missing | unknown | No score available |
@@ -161,7 +161,9 @@ The analyzer prefers an incomplete graph with disclosures over a complete-lookin
 graph with invented facts:
 
 - parse failures are recorded per file and do not abort the project,
-- missing TypeScript helper → structural tree-sitter facts and a reported reason,
+- no semantic subprocess exists to fail: JS/TS resolution is an in-process
+  static pass over tree-sitter facts, so a missing Node.js install cannot
+  degrade the graph,
 - ambiguous calls → unresolved list, no edge,
 - truncated views → `meta.truncated` plus a note,
 - no evidence → no verified relationship.

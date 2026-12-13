@@ -46,13 +46,6 @@
         "filter": [
           "**/*"
         ]
-      },
-      {
-        "from": "../backend/tools/ts-semantic",
-        "to": "ts-semantic",
-        "filter": [
-          "**/*"
-        ]
       }
     ],
     "win": {

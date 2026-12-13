@@ -25,7 +25,7 @@ MAX_AI_CODE_CHARS = 14_000
 HOST = os.environ.get("CODE_ATLAS_HOST", "127.0.0.1")
 PORT = int(os.environ.get("CODE_ATLAS_PORT", 8756))
 SCHEMA_VERSION = 1
-ANALYSIS_VERSION = 8
+ANALYSIS_VERSION = 9
 
 ALLOWED_ORIGINS = list(
     dict.fromkeys(
@@ -44,7 +44,4 @@ ALLOWED_ORIGINS = list(
 
 FRONTEND_DIST_DIR = Path(
     os.environ.get("CODE_ATLAS_FRONTEND_DIST", REPO_DIR / "frontend" / "dist")
-).resolve()
-TS_HELPER_DIR = Path(
-    os.environ.get("CODE_ATLAS_TS_HELPER_DIR", BACKEND_DIR / "tools" / "ts-semantic")
 ).resolve()
