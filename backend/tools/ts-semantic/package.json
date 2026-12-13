@@ -1,0 +1,10 @@
+{
+  "name": "code-atlas-ts-semantic",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Read-only TypeScript Compiler API helper for Code Atlas. It parses and type-checks (in memory), but never executes project code.",
+  "dependencies": {
+    "typescript": "5.9.3"
+  }
+}

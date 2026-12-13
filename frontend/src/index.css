@@ -1,0 +1,524 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    /* Slightly larger base than browser default; rem-based text scales uniformly. */
+    font-size: 112.5%;
+  }
+
+  :root {
+    /* Native controls (checkbox, thin scrollbars, caret) follow the active
+       theme instead of the OS preference. */
+    color-scheme: dark;
+    /* Neutral grey scale plus the Catlas teal brand accent (#2AD1C5), used for
+       links, badges, highlights, selection and focus. */
+    --background: 0 0% 5%;        /* #0C0C0C page */
+    --foreground: 0 0% 86%;       /* #DBDBDB emphasis text */
+    --card: 0 0% 9%;              /* #161616 panels */
+    --card-foreground: 0 0% 86%;
+    --muted: 0 0% 10%;            /* #1A1A1A subtle fill */
+    --muted-foreground: 0 0% 56%; /* #8F8F8F muted text */
+    --border: 0 0% 18%;           /* #2E2E2E borders */
+    --input: 0 0% 18%;
+    --ring: 176 67% 49%;          /* #2AD1C5 Catlas teal */
+    --primary: 0 0% 98%;          /* #FAFAFA ink / primary button */
+    --primary-foreground: 0 0% 5%;
+    --secondary: 0 0% 14%;        /* #242424 hover and chips */
+    --secondary-foreground: 0 0% 86%;
+    --accent: 176 67% 49%;        /* #2AD1C5 Catlas teal */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 55% 55%;
+    --success-foreground: 150 60% 8%;
+    --warning: 38 92% 60%;
+    --warning-foreground: 30 60% 8%;
+    /* Concentric radii: outer surfaces use --radius; nested cards, controls
+       and fields step down so inner curves stay visibly smaller. */
+    --radius: 0.75rem;
+    --radius-inset: 4px;
+
+    /* GitHub Dark (Primer) syntax palette. The code viewer keeps the app's
+       neutral surface, so only token colours are themed. */
+    --syntax-fg: #c9d1d9;
+    --syntax-comment: #8b949e;
+    --syntax-keyword: #ff7b72;
+    --syntax-entity: #d2a8ff;
+    --syntax-constant: #79c0ff;
+    --syntax-string: #a5d6ff;
+    --syntax-variable: #ffa657;
+    --syntax-tag: #7ee787;
+    --syntax-heading: #1f6feb;
+    --syntax-list: #f2cc60;
+    --syntax-added: #aff5b4;
+    --syntax-added-bg: #033a16;
+    --syntax-deleted: #ffdcd7;
+    --syntax-deleted-bg: #67060c;
+  }
+
+  .theme-light {
+    color-scheme: light;
+    /* Light theme steps mirror the same neutral scale and teal accent. */
+    --background: 0 0% 98%;       /* #FBFBFB page */
+    --foreground: 0 0% 23%;       /* #3A3A3A emphasis text */
+    --card: 0 0% 100%;            /* #FFFFFF panels */
+    --card-foreground: 0 0% 23%;
+    --muted: 0 0% 96%;            /* #F5F5F5 subtle fill */
+    --muted-foreground: 0 0% 42%; /* #6B6B6B muted text */
+    --border: 0 0% 88%;           /* #E0E0E0 borders */
+    --input: 0 0% 88%;
+    --ring: 176 72% 36%;          /* deeper teal for light-surface contrast */
+    --primary: 0 0% 9%;           /* #161616 ink / primary button */
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 93%;        /* #EEEEEE hover and chips */
+    --secondary-foreground: 0 0% 23%;
+    --accent: 176 72% 36%;        /* deeper teal for light-surface contrast */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 70% 48%;
+    --success: 152 55% 36%;
+    --warning: 34 88% 42%;
+
+    /* GitHub Light (Primer) syntax palette. */
+    --syntax-fg: #24292e;
+    --syntax-comment: #6a737d;
+    --syntax-keyword: #d73a49;
+    --syntax-entity: #6f42c1;
+    --syntax-constant: #005cc5;
+    --syntax-string: #032f62;
+    --syntax-variable: #e36209;
+    --syntax-tag: #22863a;
+    --syntax-heading: #005cc5;
+    --syntax-list: #735c0f;
+    --syntax-added: #22863a;
+    --syntax-added-bg: #f0fff4;
+    --syntax-deleted: #b31d28;
+    --syntax-deleted-bg: #ffeef0;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.28);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring) / 0.7);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .atlas-grid {
+    background-image:
+      linear-gradient(hsl(var(--border) / 0.35) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / 0.35) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  /* Graph node card hover: the whole card reacts, but NOT when the expansion
+     control itself is hovered, and selected cards keep their accent border. */
+  .atlas-node-card:hover:not(.selected-card):not(:has(.node-expand:hover)) {
+    border-color: hsl(var(--accent) / 0.45);
+    box-shadow: 0 4px 14px hsl(0 0% 0% / 0.18);
+  }
+  .atlas-node-card.expanded-card:hover:not(.selected-card):not(:has(.node-expand:hover)) {
+    border-color: hsl(var(--accent) / 0.55);
+  }
+
+  /* Official black/white language marks (Markdown, Rust, Solidity, JSON) keep
+     their real artwork but invert against the active theme so they never
+     disappear into the card. */
+  html:not(.theme-light) .brand-logo-adaptive {
+    filter: invert(1);
+  }
+
+  .panel {
+    /* Outer surface: nested children must use `rounded-md` or smaller. */
+    @apply rounded-lg border border-border bg-card/90 shadow-sm;
+  }
+
+  .subtle-scroll {
+    scrollbar-width: thin;
+  }
+
+  .code-block {
+    /* Nested inside evidence cards, so it takes the inner radius step. */
+    @apply whitespace-pre-wrap break-words rounded-sm border border-border bg-muted/60 p-3 font-mono text-[0.7188rem] leading-relaxed text-foreground;
+  }
+
+  /* Syntax highlighting uses the famous GitHub (Primer) code theme:
+     GitHub Dark by default and GitHub Light under `.theme-light`. Token roles
+     and hex values come from GitHub's published prettylights palette, so code
+     reads like github.com rather than a bespoke mix. The block background and
+     base foreground still come from the app's neutral surfaces. */
+  .code-block .hljs,
+  .hljs {
+    color: var(--syntax-fg);
+    background: transparent;
+  }
+
+  /* keyword: prettylights-syntax-keyword */
+  .hljs-doctag,
+  .hljs-keyword,
+  .hljs-meta .hljs-keyword,
+  .hljs-template-tag,
+  .hljs-template-variable,
+  .hljs-type,
+  .hljs-variable.language_ {
+    color: var(--syntax-keyword);
+  }
+
+  /* entity: prettylights-syntax-entity */
+  .hljs-title,
+  .hljs-title.class_,
+  .hljs-title.class_.inherited__,
+  .hljs-title.function_ {
+    color: var(--syntax-entity);
+  }
+
+  /* constant: prettylights-syntax-constant */
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-literal,
+  .hljs-meta,
+  .hljs-number,
+  .hljs-operator,
+  .hljs-variable,
+  .hljs-selector-attr,
+  .hljs-selector-class,
+  .hljs-selector-id {
+    color: var(--syntax-constant);
+  }
+
+  /* string: prettylights-syntax-string */
+  .hljs-regexp,
+  .hljs-string,
+  .hljs-meta .hljs-string {
+    color: var(--syntax-string);
+  }
+
+  /* variable: prettylights-syntax-variable */
+  .hljs-built_in,
+  .hljs-symbol {
+    color: var(--syntax-variable);
+  }
+
+  /* comment: prettylights-syntax-comment */
+  .hljs-comment,
+  .hljs-code,
+  .hljs-formula {
+    color: var(--syntax-comment);
+  }
+
+  /* entity tag / markup tag: prettylights-syntax-entity-tag */
+  .hljs-name,
+  .hljs-quote,
+  .hljs-selector-tag,
+  .hljs-selector-pseudo {
+    color: var(--syntax-tag);
+  }
+
+  .hljs-subst {
+    color: var(--syntax-fg);
+  }
+
+  /* markup heading / list / inserted / deleted */
+  .hljs-section {
+    color: var(--syntax-heading);
+    font-weight: 600;
+  }
+
+  .hljs-bullet {
+    color: var(--syntax-list);
+  }
+
+  .hljs-addition {
+    color: var(--syntax-added);
+    background-color: var(--syntax-added-bg);
+  }
+
+  .hljs-deletion {
+    color: var(--syntax-deleted);
+    background-color: var(--syntax-deleted-bg);
+  }
+
+  .hljs-emphasis {
+    font-style: italic;
+  }
+
+  .hljs-strong {
+    font-weight: 600;
+  }
+
+  /* GitHub deliberately leaves these uncoloured. */
+  .hljs-char.escape_,
+  .hljs-link,
+  .hljs-params,
+  .hljs-property,
+  .hljs-punctuation,
+  .hljs-tag {
+    color: inherit;
+  }
+
+  .kbd {
+    @apply inline-flex min-w-[1.4rem] items-center justify-center rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.625rem] text-muted-foreground;
+  }
+
+  /* Electron frameless title bar drag regions. */
+  .titlebar-drag {
+    -webkit-app-region: drag;
+  }
+
+  .titlebar-no-drag {
+    -webkit-app-region: no-drag;
+  }
+}
+
+/* React Flow theming */
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-minimap-background-color: hsl(var(--card) / 0.92);
+  --xy-minimap-mask-background-color: hsl(var(--background) / 0.72);
+  --xy-minimap-node-background-color: hsl(var(--muted-foreground) / 0.55);
+  --xy-edge-stroke-default: hsl(var(--muted-foreground) / 0.5);
+  --xy-edge-stroke-selected-default: hsl(var(--accent));
+  --xy-connectionline-stroke-default: hsl(var(--accent));
+  --xy-attribution-background-color: transparent;
+}
+
+.react-flow__attribution {
+  display: none;
+}
+
+.react-flow__node {
+  font-family: inherit;
+}
+
+/* Cursor tools: the pane and cards show which drag gesture is active. */
+.atlas-pan .react-flow__pane {
+  cursor: grab;
+}
+
+.atlas-pan .react-flow__pane:active {
+  cursor: grabbing;
+}
+
+.atlas-pan .react-flow__node-atlas {
+  cursor: grab;
+}
+
+.atlas-pan .react-flow__node-atlas:active {
+  cursor: grabbing;
+}
+
+/* React Flow adds `.selection` to the pane in box mode with its own cursor
+   rule, so match that specificity explicitly. */
+.atlas-box-select .react-flow__pane.selection,
+.atlas-box-select .react-flow__node-atlas {
+  cursor: crosshair;
+}
+
+.react-flow__handle {
+  width: 6px;
+  height: 6px;
+  border: none;
+  background: hsl(var(--muted-foreground) / 0.55);
+}
+
+.react-flow__edge-path {
+  stroke-width: 1.4;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: hsl(var(--accent));
+  stroke-width: 2;
+}
+
+/* Hover preview: show the faded accent the arrow will take when selected, so
+   the user can confirm the line under the cursor before clicking it. */
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: hsl(var(--accent) / 0.55) !important;
+  stroke-width: 2.6 !important;
+  filter: drop-shadow(0 0 3px hsl(var(--accent) / 0.35));
+}
+
+.react-flow__edge:hover .react-flow__edge-text {
+  fill: hsl(var(--accent)) !important;
+}
+
+.react-flow__edge.selected:hover .react-flow__edge-path {
+  stroke: hsl(var(--accent)) !important;
+}
+
+.react-flow__edge-text {
+  fill: hsl(var(--muted-foreground));
+  font-size: 0.625rem;
+}
+
+.react-flow__edge-textbg {
+  fill: hsl(var(--card));
+}
+
+.react-flow__controls button {
+  background: hsl(var(--card));
+  border-color: hsl(var(--border));
+  color: hsl(var(--foreground));
+}
+
+.react-flow__controls button:hover {
+  background: hsl(var(--muted));
+}
+
+.react-flow__minimap {
+  background: hsl(var(--card) / 0.85);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+}
+
+/* Group boundaries are an underlay: cards and edges must always paint above
+   the box fill and border. React Flow writes node z-index inline, so this
+   explicit rule also survives re-creation, selection elevation and dragging. */
+.react-flow__node-groupBoundary {
+  z-index: -1 !important;
+}
+
+/* Neighbour cards of a hovered/selected card: their boundary becomes a
+   marching-dash flow lane coloured by the connecting relation. Incoming
+   relations flow clockwise, outgoing ones run the other way, so direction is
+   visible at a glance even when several call arrows overlap and merge. */
+@keyframes atlas-link-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.link-flow-line {
+  animation: atlas-link-flow 0.9s linear infinite;
+}
+
+.link-flow-reverse {
+  animation-direction: reverse;
+}
+
+.link-flow-static {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link-flow-line {
+    animation: none;
+  }
+}
+
+/* Group boundary resize targets. The visible handle stays small; a larger
+   transparent pseudo-element makes edges and corners easy to grab. */
+.react-flow__resize-control {
+  z-index: 10;
+}
+
+.react-flow__resize-control.handle::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+}
+
+.react-flow__resize-control.line::after {
+  content: "";
+  position: absolute;
+  background: transparent;
+}
+
+.react-flow__resize-control.line.left::after,
+.react-flow__resize-control.line.right::after {
+  inset: 0 -6px;
+}
+
+.react-flow__resize-control.line.top::after,
+.react-flow__resize-control.line.bottom::after {
+  inset: -6px 0;
+}
+
+.group-boundary:hover .react-flow__resize-control,
+.group-boundary:focus-within .react-flow__resize-control {
+  pointer-events: auto;
+}
+
+/* Type-scale floor for compact chips, legends, captions and canvas labels.
+   Keep uppercase tracking but do not render body-level explanations below 12px. */
+.text-\[0\.5625rem\],
+.text-\[0\.5938rem\],
+.text-\[0\.625rem\],
+.text-\[0\.6563rem\],
+.\!text-\[0\.6563rem\],
+.kbd,
+.react-flow__edge-text,
+.react-flow__attribution,
+.link-badge {
+  font-size: 0.75rem !important;
+}
+
+/* Windows High Contrast / forced-colors: preserve boundaries, focus and state. */
+@media (forced-colors: active) {
+  .panel,
+  .atlas-node-card,
+  .react-flow__minimap,
+  .react-flow__controls,
+  .react-flow__edge-textbg,
+  .panel,
+  .subtle-scroll {
+    border: 1px solid CanvasText !important;
+  }
+
+  .atlas-node-card.selected-card,
+  .react-flow__edge.selected .react-flow__edge-path,
+  .link-flow-line {
+    stroke: Highlight !important;
+    border-color: Highlight !important;
+    outline: 1px solid Highlight;
+  }
+
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+
+  .link-badge,
+  .node-expand,
+  .react-flow__controls button,
+  header button {
+    color: ButtonText !important;
+    border-color: ButtonText !important;
+  }
+}

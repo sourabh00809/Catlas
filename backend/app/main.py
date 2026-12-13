@@ -1,0 +1,96 @@
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import __version__
+from .analysis.watcher import watcher_manager
+from .api import ai as ai_api
+from .api import events as events_api
+from .api import fs as fs_api
+from .api import graph as graph_api
+from .api import health as health_api
+from .api import inspector as inspector_api
+from .api import projects as projects_api
+from .api import search as search_api
+from .api import suggestions as suggestions_api
+from .config import ALLOWED_ORIGINS, FRONTEND_DIST_DIR, HOST, PORT
+from .db import init_db
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    watcher_manager.resume_enabled()
+    yield
+    watcher_manager.stop_all()
+
+
+app = FastAPI(
+    title="Code Atlas API",
+    version=__version__,
+    description="Local-first visual code understanding. Static analysis only; no code is executed.",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
+)
+
+for router in (
+    health_api.router,
+    projects_api.router,
+    graph_api.router,
+    inspector_api.router,
+    search_api.router,
+    suggestions_api.router,
+    events_api.router,
+    fs_api.router,
+    ai_api.router,
+):
+    app.include_router(router)
+
+
+@app.get("/api")
+def api_root() -> dict:
+    return {
+        "name": "Code Atlas",
+        "version": __version__,
+        "docs": "/docs",
+        "local_only": True,
+        "note": "Static analysis only. Code Atlas never executes analyzed code.",
+    }
+
+
+# Serve a production build when present. Development uses the Vite server on :5173.
+_frontend_dist: Path = FRONTEND_DIST_DIR
+if _frontend_dist.is_dir():
+    assets = _frontend_dist / "assets"
+    if assets.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets)), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def spa(full_path: str) -> FileResponse:
+        candidate = _frontend_dist / full_path
+        if full_path and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(_frontend_dist / "index.html")
+
+
+def run() -> None:
+    import uvicorn
+
+    uvicorn.run(app, host=HOST, port=PORT, reload=False)
+
+
+if __name__ == "__main__":
+    run()
