@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/mascot.png" alt="Catlas mascot" width="120" />
+  <img src="docs/assets/brand-logo.png" alt="Catlas mascot" width="150" />
 </p>
 
 # Catlas
@@ -22,20 +22,28 @@ systems, folders, files, classes, functions, routes, data stores and the relatio
 Every edge that claims a relationship points back to a source line. Anything the analyzer cannot prove
 is left out and reported instead of guessed. **Nothing is uploaded, and analyzed code is never executed.**
 
-## Show, Don't Tell: Eight Views, One Codebase
+<p align="center">
+  <img src="docs/assets/asking-for-coffee.jpg" alt="The Catlas mascot holding out a coffee mug: coffee bruhh??" width="300" />
+  <br />
+  <strong>Catlas is free and open source.</strong> If it saved you an afternoon, scan to chip in — or visit
+  <a href="https://www.buymeacoffee.com/sourabh.nokhwal"><strong>buymeacoffee.com/sourabh.nokhwal</strong></a>
+  <br /><br />
+  <a href="https://www.buymeacoffee.com/sourabh.nokhwal"><img src="docs/assets/buy-me-a-coffee-qr.png" alt="Buy Me a Coffee QR code for the Catlas mascot" width="150" /></a>
+</p>
+
+## Show, Don't Tell: Six Views, One Codebase
 
 Reading a new codebase means holding five views in your head at once: the folder layout, the services,
-the call graph, the data flow and the request path. Catlas makes those views explicit. All screenshots
-below are the real app analyzing the bundled [`examples/taskflow`](examples/taskflow) (FastAPI + React).
+the call graph, the data flow and the request path. Catlas makes those views explicit. The screenshots
+below are v1.0.0 in the light theme, analyzing real projects — a folder maze with dozens of research
+files, a Python script's call graph, data stores behind folders, and a full-stack app.
 
 | View | What it shows | Preview |
 | --- | --- | --- |
-| **Architecture** | Systems, top-level folders and the project, with imports/calls/requests between groups | [![Architecture](docs/screenshots/architecture.png)](docs/screenshots/architecture.png) |
-| **Files** | Folder tree and analyzed files, each with its real language logo | [![Files](docs/screenshots/files.png)](docs/screenshots/files.png) |
-| **Call graph** | Statically resolved calls, inheritance, implementation, tests and handlers | [![Call graph](docs/screenshots/callgraph.png)](docs/screenshots/callgraph.png) |
-| **Data flow** | Statically known arguments, returns, database reads/writes and API requests | [![Data flow](docs/screenshots/dataflow.png)](docs/screenshots/dataflow.png) |
-| **Dependencies** | Files, internal modules and external libraries — every `IMPORTS` edge anchored to an import statement | [![Dependencies](docs/screenshots/dependencies.png)](docs/screenshots/dependencies.png) |
-| **Execution path** | A static route-to-data walk (route → function → method → repository). **Not a runtime trace** | [![Execution path](docs/screenshots/execution.png)](docs/screenshots/execution.png) |
+| **Files** | Progressive drill-down: expand a folder one level at a time into a balanced matrix — here, 38 research files under one boundary | [![Files view](docs/screenshots/v1-files.png)](docs/screenshots/v1-files.png) |
+| **Call graph** | Statically resolved `calls` edges between Python functions, each anchored to a call site | [![Call graph view](docs/screenshots/v1-callgraph.png)](docs/screenshots/v1-callgraph.png) |
+| **Data flow** | Folders that read from and write to data stores, with the table or key behind every edge | [![Data flow view](docs/screenshots/v1-dataflow.png)](docs/screenshots/v1-dataflow.png) |
+| **Architecture** | The whole system at a glance: frontend requests backend, backend reaches its data stores and an external API | [![Architecture view](docs/screenshots/v1-architecture.png)](docs/screenshots/v1-architecture.png) |
 
 Click any node or edge and the **evidence inspector** shows its facts, neighbours, and the exact
 file/line snippets behind it — syntax-highlighted with GitHub's Primer theme in both dark and light:
@@ -154,7 +162,7 @@ an afternoon, the mascot accepts tips:
 
 <table>
   <tr>
-    <td><img src="docs/assets/coffee-mascot.png" alt="The Catlas mascot in dusty beggar clothes holding out an empty mug: coffee bruhh??" width="300" /></td>
+    <td><img src="docs/assets/asking-for-coffee.jpg" alt="The Catlas mascot holding out a coffee mug: coffee bruhh??" width="300" /></td>
     <td>
       <strong>coffee bruhh??</strong><br/><br/>
       Every coffee funds the next release — new languages, better resolution, faster analysis.<br/><br/>
