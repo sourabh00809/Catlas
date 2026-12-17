@@ -49,8 +49,6 @@ function makeDetail(node: GraphNode): NodeDetail {
     outgoing: [],
     source: null,
     notes: [],
-    ai_available: false,
-    explanation_cached: false,
   };
 }
 
@@ -62,7 +60,6 @@ beforeEach(() => {
     nodeDetail: null,
     edgeDetail: null,
     detailLoading: false,
-    aiSettings: null,
   });
 });
 

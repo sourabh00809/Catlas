@@ -20,7 +20,6 @@ MAX_TOTAL_SOURCE_BYTES = int(os.environ.get("CODE_ATLAS_MAX_TOTAL_BYTES", 250_00
 # projects, which rarely have more than a handful of changed files per run.
 MAX_PARALLEL_PARSE = max(1, min(4, (os.cpu_count() or 4)))
 MAX_SOURCE_PREVIEW_CHARS = 400_000
-MAX_AI_CODE_CHARS = 14_000
 
 HOST = os.environ.get("CODE_ATLAS_HOST", "127.0.0.1")
 PORT = int(os.environ.get("CODE_ATLAS_PORT", 8756))

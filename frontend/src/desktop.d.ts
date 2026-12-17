@@ -13,18 +13,6 @@ export interface DesktopWindowState {
   fullscreen: boolean;
 }
 
-export type AccountStatus = "signed-out" | "signed-in" | "checking" | "error" | "disabled";
-
-export interface AccountState {
-  supported: boolean;
-  status: AccountStatus;
-  name?: string | null;
-  email?: string | null;
-  avatarUrl?: string | null;
-  organization?: string | null;
-  error?: string | null;
-}
-
 export type UpdateChannel = "stable" | "beta";
 
 export interface UpdateState {
@@ -47,19 +35,15 @@ export interface CodeAtlasDesktopBridge {
   menuAction: (action: string) => Promise<unknown>;
   applyTheme?: (theme: "light" | "dark") => Promise<boolean>;
   openInEditor?: (path: string, line?: number) => Promise<boolean>;
+  /** Drain a deep link that arrived before the renderer was listening. */
+  takePendingDeepLink?: () => Promise<string | null>;
+  onDeepLink?: (callback: (url: string) => void) => () => void;
   update?: {
     check: () => Promise<UpdateState>;
     install: () => Promise<UpdateState>;
     current: () => Promise<UpdateState>;
     setChannel?: (channel: UpdateChannel) => Promise<UpdateState>;
     onState: (callback: (state: UpdateState) => void) => () => void;
-  };
-  /** Optional real account provider; absent means honestly disabled. */
-  account?: {
-    current: () => Promise<AccountState>;
-    signIn?: () => Promise<AccountState>;
-    signOut?: () => Promise<AccountState>;
-    onState?: (callback: (state: AccountState) => void) => () => void;
   };
   window: {
     minimize: () => Promise<void>;

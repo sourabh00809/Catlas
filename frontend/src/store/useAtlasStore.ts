@@ -4,7 +4,6 @@ import { persist } from "zustand/middleware";
 import * as api from "../lib/api";
 import { edgeTypeLabel } from "../lib/format";
 import type {
-  AISettings,
   AnalysisEvent,
   EdgeDetail,
   FsListing,
@@ -120,7 +119,7 @@ export const EMPTY_SESSION_SNAPSHOT: SessionSnapshot = {
   graph: null,
   loadingGraph: false,
   graphError: null,
-  view: "overview",
+  view: "architecture",
   depth: 2,
   focusId: null,
   expansions: {},
@@ -254,9 +253,6 @@ interface AtlasState {
   job: Job | null;
   analyzing: boolean;
 
-  // AI -------------------------------------------------------------------
-  aiSettings: AISettings | null;
-
   // Chrome ---------------------------------------------------------------
   theme: Theme;
   toasts: Toast[];
@@ -298,7 +294,6 @@ interface AtlasState {
   closePicker: () => void;
   browseFs: (path: string) => Promise<void>;
   createProjectFromPath: (path: string, name?: string) => Promise<void>;
-  loadAiSettings: () => Promise<void>;
   toggleTheme: () => void;
   pushToast: (toast: Omit<Toast, "id">) => void;
   dismissToast: (id: string) => void;
@@ -510,7 +505,7 @@ export const useAtlasStore = create<AtlasState>()(
       graph: null,
       loadingGraph: false,
       graphError: null,
-      view: "overview",
+      view: "architecture",
       depth: DEFAULT_DEPTH,
       focusId: null,
       expansions: {},
@@ -552,8 +547,6 @@ export const useAtlasStore = create<AtlasState>()(
       job: null,
       analyzing: false,
 
-      aiSettings: null,
-
       theme: "dark",
       toasts: [],
 
@@ -562,6 +555,25 @@ export const useAtlasStore = create<AtlasState>()(
         bootstrapStarted = true;
         // Read recovery before any set() triggers the recovery writer.
         const recovery = readSessionRecovery();
+        // Overview/Impact were removed from the Views list; migrate any
+        // persisted or recovered snapshot that still points at them.
+        const persistedView = get().view;
+        const recoveredView = recovery?.tabs.find((tab) => tab.id === recovery.activeTabId)?.snapshot.view;
+        if (
+          persistedView === "overview" ||
+          persistedView === "impact" ||
+          recoveredView === "overview" ||
+          recoveredView === "impact"
+        ) {
+          set({ view: "architecture" });
+          if (recovery) {
+            for (const tab of recovery.tabs) {
+              if (tab.snapshot.view === "overview" || tab.snapshot.view === "impact") {
+                tab.snapshot.view = "architecture";
+              }
+            }
+          }
+        }
         set({ loadingProjects: true, backendError: null });
         try {
           const [health, projects] = await Promise.all([api.getHealth(), api.listProjects()]);
@@ -610,7 +622,6 @@ export const useAtlasStore = create<AtlasState>()(
             else if (recoveredEdgeId) await get().selectEdge(recoveredEdgeId);
             void get().loadGuidance();
           }
-          void get().loadAiSettings();
         } catch (error) {
           set({
             booted: true,
@@ -643,12 +654,12 @@ export const useAtlasStore = create<AtlasState>()(
           focusSnapshot: null,
           focusId: null,
           graph: null,
-          view: "overview",
+          view: "architecture",
           expansions: {},
           expandedNodeIds: [],
           expandingNodeIds: [],
         });
-        await get().loadGraph({ view: "overview", focus: null });
+        await get().loadGraph({ view: "architecture", focus: null });
         void get().loadGuidance();
       },
 
@@ -1334,15 +1345,6 @@ export const useAtlasStore = create<AtlasState>()(
             description: errorMessage(error),
             variant: "error",
           });
-        }
-      },
-
-      loadAiSettings: async () => {
-        try {
-          const aiSettings = await api.getAiSettings();
-          set({ aiSettings });
-        } catch {
-          // AI is optional.
         }
       },
 

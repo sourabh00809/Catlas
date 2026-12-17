@@ -5,7 +5,6 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import __version__
-from ..ai.settings import load_ai_settings
 from ..config import ANALYSIS_VERSION, SCHEMA_VERSION
 from ..db import get_db
 from ..models import Edge, Node, Project
@@ -27,10 +26,6 @@ def health(db: Session = Depends(get_db)) -> dict:
         database = "ok"
     except Exception as exc:  # pragma: no cover - defensive
         database = f"error: {type(exc).__name__}"
-    try:
-        ai = load_ai_settings(db)
-    except Exception:
-        ai = {"enabled": False}
     return {
         "status": "ok" if database == "ok" else "degraded",
         "version": __version__,
@@ -39,11 +34,5 @@ def health(db: Session = Depends(get_db)) -> dict:
         "database": database,
         "counts": counts,
         "active_analyses": manager.active_count,
-        "ai": {
-            "enabled": bool(ai.get("enabled")),
-            "provider": ai.get("provider"),
-            "model": ai.get("model"),
-            "external": bool(ai.get("external")),
-        },
         "local_only": True,
     }

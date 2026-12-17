@@ -3,14 +3,13 @@ import {
   ArrowDownLeft,
   ArrowLeft,
   ArrowUpRight,
-  Bot,
   Braces,
   Code2,
   Copy,
   Crosshair,
   FileCode2,
+  Link2,
   Loader2,
-  MessageSquareText,
   Pin,
   ShieldCheck,
   X,
@@ -23,9 +22,10 @@ import {
   shortPath,
   titleCase,
 } from "../lib/format";
+import { buildCatlasLink } from "../lib/deepLink";
 import { highlightLines, languageFromPath } from "../lib/highlight";
+import { canOpenInEditor, openSourceInEditor } from "../lib/host";
 import type {
-  AIExplanationResponse,
   EdgeDetail,
   Evidence,
   FileContent,
@@ -37,7 +37,7 @@ import { cn } from "../lib/utils";
 import { nodeVisual } from "../lib/visuals";
 import { useAtlasStore } from "../store/useAtlasStore";
 import { HighlightedCode } from "./HighlightedCode";
-import { Badge, Button, Divider, SectionLabel, Spinner } from "./ui";
+import { Badge, Button, Divider, SectionLabel } from "./ui";
 
 const SKIP_PROPERTIES = new Set([
   "unresolved_calls",
@@ -197,7 +197,7 @@ function SourceDialog({
           >
             <Copy size={14} />
           </Button>
-          {window.codeAtlasDesktop?.openInEditor ? (
+          {canOpenInEditor() ? (
             <Button
               variant="ghost"
               size="icon"
@@ -206,7 +206,7 @@ function SourceDialog({
               title="Open in editor"
               onClick={() => {
                 const line = content?.start_line ?? target.start ?? 1;
-                void window.codeAtlasDesktop?.openInEditor?.(absoluteEditorPath(projectRoot, target.path), line);
+                void openSourceInEditor(absoluteEditorPath(projectRoot, target.path), line);
               }}
             >
               <Code2 size={14} />
@@ -419,19 +419,19 @@ function NodePanel({
   detail: NodeDetail;
   onClose: () => void;
 }) {
-  const projectId = useAtlasStore((state) => state.selectedProjectId);
-  const aiSettings = useAtlasStore((state) => state.aiSettings);
   const focusOn = useAtlasStore((state) => state.focusOn);
   const selectNode = useAtlasStore((state) => state.selectNode);
+  const pushToast = useAtlasStore((state) => state.pushToast);
+  const currentView = useAtlasStore((state) => state.view);
+  const project = useAtlasStore(
+    (state) => state.projects.find((candidate) => candidate.id === state.selectedProjectId) ?? null,
+  );
   const pinnedInspector = useAtlasStore((state) => state.pinnedInspector);
   const pinInspector = useAtlasStore((state) => state.pinInspector);
   const unpinInspector = useAtlasStore((state) => state.unpinInspector);
-  const pushToast = useAtlasStore((state) => state.pushToast);
   const [source, setSource] = useState<{ path: string; start?: number | null; end?: number | null } | null>(
     null,
   );
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiResult, setAiResult] = useState<AIExplanationResponse | null>(null);
 
   const node = detail.node;
   const visual = nodeVisual(node.type);
@@ -442,26 +442,6 @@ function NodePanel({
   const scrollRef = useInspectorScrollRestore("node", node.id);
   const openRelated = (id: string) =>
     void selectNode(id, { keepHistory: true, scrollTop: scrollRef.current?.scrollTop ?? 0 });
-
-  const runExplain = async () => {
-    if (!projectId) return;
-    setAiBusy(true);
-    try {
-      const result = await api.explainSubject(projectId, {
-        subject_type: "node",
-        subject_id: node.id,
-      });
-      setAiResult(result);
-    } catch (error) {
-      pushToast({
-        title: "AI explanation unavailable",
-        description: error instanceof Error ? error.message : String(error),
-        variant: "error",
-      });
-    } finally {
-      setAiBusy(false);
-    }
-  };
 
   return (
     <>
@@ -528,6 +508,37 @@ function NodePanel({
               <Crosshair size={12} />
               Focus in graph
             </Button>
+            {project ? (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  title="Copy a catlas:// link to this node. Links can reveal local folder paths — share them carefully."
+                  onClick={() => {
+                    const link = buildCatlasLink({
+                      project: project.root_path,
+                      projectId: project.id,
+                      view: currentView,
+                      nodeId: node.id,
+                      file: node.file_path ?? undefined,
+                      line: node.start_line ?? undefined,
+                    });
+                    void navigator.clipboard?.writeText(link).then(
+                      () =>
+                        pushToast({
+                          title: "Catlas link copied",
+                          description: "Anyone opening it needs Catlas on this machine.",
+                          variant: "success",
+                        }),
+                      () => pushToast({ title: "Could not copy link", variant: "error" }),
+                    );
+                  }}
+                >
+                  <Link2 size={12} />
+                  Copy link
+                </Button>
+              </>
+            ) : null}
           </div>
 
           {node.file_path ? (
@@ -595,56 +606,6 @@ function NodePanel({
             </div>
           ) : null}
 
-          <Divider />
-
-          <div>
-            <div className="mb-1 flex items-center gap-1.5">
-              <MessageSquareText size={11} className="text-accent" />
-              <SectionLabel>AI explanation</SectionLabel>
-            </div>
-            {aiResult ? (
-              <div className="rounded-md border border-accent/25 bg-accent/5 p-2.5 text-[0.6875rem] leading-relaxed">
-                <p className="font-medium">{aiResult.explanation.title}</p>
-                <p className="mt-1 text-muted-foreground">{aiResult.explanation.summary}</p>
-                {aiResult.explanation.how_it_works.length > 0 ? (
-                  <ul className="mt-2 flex flex-col gap-1 text-muted-foreground">
-                    {aiResult.explanation.how_it_works.map((step, index) => (
-                      <li key={index} className="flex gap-1.5">
-                        <span className="text-accent">→</span>
-                        <span>{step}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                <div className="mt-2 flex items-center gap-1 text-[0.5938rem] uppercase tracking-wide text-muted-foreground/70">
-                  <Bot size={9} />
-                  {aiResult.provider}/{aiResult.model} {aiResult.cached ? "· cached" : ""}
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-md border border-border/70 bg-background/30 p-2.5">
-                <p className="text-[0.6563rem] leading-snug text-muted-foreground">
-                  Optional. Sends a redacted, size-limited evidence bundle to the configured
-                  provider. Disabled by default.
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-2"
-                  disabled={!aiSettings?.enabled || aiBusy}
-                  onClick={() => void runExplain()}
-                  title={
-                    aiSettings?.enabled
-                      ? "Generate a grounded explanation"
-                      : "Enable AI in the backend settings first"
-                  }
-                >
-                  {aiBusy ? <Spinner /> : <Bot size={12} />}
-                  {aiSettings?.enabled ? "Explain this node" : "AI disabled"}
-                </Button>
-              </div>
-            )}
-          </div>
         </div>
       </div>
 

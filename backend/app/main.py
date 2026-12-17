@@ -10,7 +10,6 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
-from .api import ai as ai_api
 from .api import events as events_api
 from .api import fs as fs_api
 from .api import graph as graph_api
@@ -73,7 +72,6 @@ for router in (
     suggestions_api.router,
     events_api.router,
     fs_api.router,
-    ai_api.router,
 ):
     app.include_router(router)
 

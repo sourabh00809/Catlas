@@ -1,6 +1,8 @@
 # Architecture
 
-Code Atlas is a local web application with two processes in development:
+Catlas is an Electron desktop application. The shell starts the bundled FastAPI
+backend on a free loopback port and loads the React renderer it serves; in
+development the same renderer can run under Vite with an API proxy.
 
 ```
 ┌──────────────────────────────┐        /api (proxy)        ┌──────────────────────────────┐
@@ -28,8 +30,8 @@ there is a single local process at `127.0.0.1:8756`.
 3. **Analyzed code is never executed.** Python is read with `ast`; JS/TS is read
    with tree-sitter only. Resolution is a static symbol-table pass in the
    backend; there is no helper subprocess.
-4. **Nothing leaves the machine by default.** AI is disabled and loopback-only
-   unless the user explicitly configures and consents to an external provider.
+4. **Nothing leaves the machine.** Analysis is fully local and Catlas makes no
+   network calls; there is no AI provider, account or telemetry.
 5. **Every path operation is sandboxed.** File reads resolve inside the selected
    project root and secret files are excluded.
 
@@ -50,7 +52,6 @@ there is a single local process at `127.0.0.1:8756`.
 | `app/jobs.py` | Background analysis manager and job lifecycle |
 | `app/events.py` | In-process SSE broker |
 | `app/services/` | Projects, inspector, search, suggestions, workflows |
-| `app/ai/` | Consent, context building/redaction, providers, explanation cache |
 
 ## Data model
 
@@ -65,8 +66,6 @@ SQLite lives at `backend/data/code_atlas.sqlite3` by default.
 | `edges` | Typed directed relationships with origin, confidence, evidence ids |
 | `evidence` | Snippets anchored to a node or edge, with file/line range and hash |
 | `analysis_jobs` | Job status, stage, progress, error, stats |
-| `explanations` | Cached AI output keyed by subject, provider, model, prompt version and source hash |
-| `app_settings` | Single-row application settings; AI configuration lives here |
 
 Node types include `Project`, `Directory`, `Module` (inferred system), `File`,
 `Class`, `Interface`, `Function`, `Method`, `Component`, `Route`, `API`,
@@ -280,35 +279,11 @@ changed paths forced into the parse set. Watch mode is stored on the project and
 resumed on backend startup. It requires filesystem events; network shares may be
 unreliable.
 
-## AI subsystem
-
-1. **Settings** — provider (`ollama` or `openai`-compatible), model, base URL,
-   optional API key, `max_context_chars`, `external_consent`.
-2. **Consent** — a provider is external when its URL host is not loopback
-   (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`). External providers require
-   `external_consent`; OpenAI also requires an API key.
-3. **Context** — built from the selected node/edge/project/workflow: facts,
-   evidence snippets, neighbours and notes. Secret literals are redacted and the
-   payload is capped.
-4. **Provider call** — `httpx` with `trust_env=False` and redirects disabled, so
-   a local endpoint is not silently routed through a proxy. Requests ask for
-   JSON and parse it tolerantly.
-5. **Cache** — explanations are cached in SQLite by project, subject, provider,
-   model, prompt version and source hash. Regenerating is explicit and invalidates
-   on source change.
-6. **Failure modes** — disabled AI → 409, missing consent → 403, provider/network
-   error → 502, bad input → 400.
-
-AI output is explanatory text, not evidence. It is displayed separately and
-never mutates the graph.
-
 ## Security model
 
-**Assets:** source code, secrets in the project, the configured API key, the
-local graph database.
+**Assets:** source code, secrets in the project, the local graph database.
 
-**Trust boundaries:** browser ↔ local API, local API ↔ analyzed folder, local
-API ↔ AI provider.
+**Trust boundaries:** renderer ↔ local API, local API ↔ analyzed folder.
 
 **Controls:**
 
@@ -318,13 +293,11 @@ API ↔ AI provider.
   the project root; null bytes are rejected.
 - `/file` only serves paths that were part of the analyzed project.
 - Secret filenames/suffixes are excluded from scanning and source preview.
-- Evidence snippets and AI context pass through `redact_secrets`.
+- Evidence snippets pass through `redact_secrets`.
 - Analysis limits cap file size, file count, scan time and total bytes.
 - No `subprocess`, `eval` or import of analyzed code exists in the analysis
   path. JS/TS is parsed with tree-sitter only; nothing about the analyzed
   project is executed.
-- AI requests use `trust_env=False`, no redirects, bounded context, and an
-  explicit consent gate for non-loopback endpoints.
 
 **Explicit non-goals / limits:**
 
@@ -334,18 +307,14 @@ API ↔ AI provider.
 - CORS is not an authentication boundary; it only limits browser origins.
 - A malicious repository can still consume CPU/memory within the configured
   limits, or contain confusing names/snippets.
-- A user can point an external provider at an internal host after granting
-  consent. The consent gate makes that an explicit action, not a silent default.
-- The API key is stored in the local SQLite database. It is never returned by the
-  API, but it is not encrypted at rest.
 
 ## Frontend
 
 - **Vite + React 18 + TypeScript.** The dev server proxies `/api` to
   `127.0.0.1:8756`.
 - **Zustand** stores projects, the current graph response, view/depth/focus,
-  one-level expansion payloads, selection and details, jobs, guidance, search, AI
-  settings, inspector pins, the pre-focus snapshot, theme and toasts. Expansions
+  one-level expansion payloads, selection and details, jobs, guidance, search,
+  inspector pins, the pre-focus snapshot, theme and toasts. Expansions
   are merged over the base projection in the canvas and cleared whenever the
   view, focus, depth, project or graph reloads. Temporary groups live only in the
   canvas and are dropped on the same reloads. Only `theme`, `selectedProjectId`
@@ -494,7 +463,7 @@ API ↔ AI provider.
   collapse into an info button whose panel opens upward, keeping them clear of
   the zoom controls and cursor toolbar.
 - **Inspector** fetches `NodeDetail`/`EdgeDetail`, shows facts, relations,
-  evidence, source previews and AI controls. Evidence snippets and the **Source
+  evidence, source previews and static edge explanations. Evidence snippets and the **Source
   snippet** are rendered by `HighlightedCode`, and the full **Open source** modal
   highlights each line (line-number gutter kept), using `highlight.js` with
   languages registered explicitly in `lib/highlight.ts`; the language is inferred
@@ -544,13 +513,8 @@ one tab remains. Session tabs show a deterministic **letter avatar** (first
 letter, color picked from a palette per letter) instead of a dot.
 
 **Title bar (custom caption).** The frameless bar is `h-[40px]`. The leading
-slot that previously held the Catlas mark + name + version now renders an
-**account slot** (`CircleUserRound`, `aria-label="Account"`, real
-`img`/initials when a provider returns `signed-in`, honest `AccountDialog`
-otherwise). `AccountState` / `account.current / signIn / signOut / onState` are
-provider-optional; when absent, the dialog honestly says no provider; **no fake
-identity, avatar, account backend or cloud sync**. On the right side, an
-**update button** (`Download` icon, `aria-label="Check for updates"`;
+slot renders the Catlas mark with the product name and version. On the right
+side, an **update button** (`Download` icon, `aria-label="Check for updates"`;
 `Restart to install update` when downloaded) sits inside `ml-auto` immediately
 before the caption cluster. The label tracks `checking` / `available` /
 `downloading` / `downloaded` / `idle` / `disabled` / `error`, with version,
@@ -583,7 +547,7 @@ X) at `strokeWidth=1`, hover `bg-muted/70`, `active` press state, close hover
 `#e81123` + white / `#c50f1f`. Restore swaps the maximize glyph when
 `maximized`. Buttons are `titlebar-no-drag`; the rest of the bar uses
 `titlebar-drag` (`-webkit-app-region`); `titlebar-no-drag` also covers app
-menu, session tabs, account and update; double-click toggles maximize except on
+menu, session tabs and update; double-click toggles maximize except on
 no-drag regions; restore/maximize state streams from the Electron main process
 (`code-atlas:window-state`); IPC `window.minimize / toggleMaximize / close`.
 Right-click titlebar calls `window.systemMenu`, implemented as a native Electron
@@ -594,7 +558,7 @@ where supported. On **Windows custom chrome**, hovering maximize opens a custom
 quadrants, maximize and restore; IPC `code-atlas:window-snap` computes work-area
 bounds on the matching display. This custom panel is not used in optional native
 mode. macOS keeps native traffic lights; it hides the in-app caption cluster but
-keeps account + update in the right cluster. Session tabs support **inline
+keeps the update control in the right cluster. Session tabs support **inline
 double-click rename** (`renameTab`, optional `title`, max 80 chars; Enter saves,
 Escape cancels); clicking an already-selected project session opens the project
 picker. Project identity in the desktop topbar is reduced to one switcher;
@@ -726,8 +690,8 @@ graph semantics change. Existing caches then reparse instead of mixing versions.
 ## Testing
 
 - `backend/tests` covers scanning/ignore rules, Python and JS parsing, graph
-  resolution, views, workflows, API contracts, path/secret security, AI consent
-  and caching, and pipeline increments.
+  resolution, views, workflows, API contracts, path/secret security, and
+  pipeline increments.
 - `frontend/src/**/*.test.*` covers formatting, store event handling (including
   SSE events and watch mode), UI primitives, the inspector and the project
   picker.

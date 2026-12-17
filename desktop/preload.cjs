@@ -10,6 +10,12 @@ contextBridge.exposeInMainWorld("codeAtlasDesktop", {
   menuAction: (action) => ipcRenderer.invoke("code-atlas:menu-action", action),
   applyTheme: (theme) => ipcRenderer.invoke("code-atlas:apply-theme", theme),
   openInEditor: (sourcePath, line = 1) => ipcRenderer.invoke("code-atlas:open-in-editor", { sourcePath, line }),
+  takePendingDeepLink: () => ipcRenderer.invoke("code-atlas:take-deep-link"),
+  onDeepLink: (callback) => {
+    const listener = (_event, url) => callback(url);
+    ipcRenderer.on("code-atlas:deep-link", listener);
+    return () => ipcRenderer.removeListener("code-atlas:deep-link", listener);
+  },
   update: {
     check: () => ipcRenderer.invoke("code-atlas:update-check"),
     install: () => ipcRenderer.invoke("code-atlas:update-install"),

@@ -3,8 +3,8 @@
   "productName": "Catlas",
   "version": "0.1.0",
   "description": "Visualise code written by AI for better understanding",
-  "author": "Catlas",
-  "license": "MIT",
+  "author": "Sourabh Nokhwal",
+  "license": "Apache-2.0",
   "main": "main.cjs",
   "scripts": {
     "dev": "electron .",
@@ -22,6 +22,13 @@
   "build": {
     "appId": "dev.codeatlas.desktop",
     "productName": "Catlas",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "sourabh00809",
+        "repo": "Catlas"
+      }
+    ],
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -66,8 +73,20 @@
       "icon": "build/icon.ico"
     },
     "nsis": {
+      "artifactName": "${productName}-Setup-${version}-${arch}.${ext}",
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Catlas",
+      "uninstallDisplayName": "Catlas ${version}",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "${productName}-Portable-${version}-${arch}.${ext}"
     },
     "mac": {
       "target": [
@@ -75,7 +94,8 @@
         "zip"
       ],
       "category": "public.app-category.developer-tools",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
     },
     "linux": {
       "target": [
@@ -83,7 +103,8 @@
         "deb"
       ],
       "category": "Development",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
     }
   },
   "dependencies": {

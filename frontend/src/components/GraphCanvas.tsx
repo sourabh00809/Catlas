@@ -1283,7 +1283,7 @@ function readRollupMembers(edge: GraphEdge): RollupMemberInfo[] {
 }
 
 /** Number of real relations represented by one drawn arrow. */
-export function aggregateCountOf(edge: GraphEdge): number {
+function aggregateCountOf(edge: GraphEdge): number {
   const explicit = (edge as AggregatedGraphEdge).renderAggregateCount;
   if (typeof explicit === "number" && Number.isFinite(explicit) && explicit > 0) {
     return explicit;

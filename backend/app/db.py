@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Generator
-from contextlib import contextmanager
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -37,19 +36,6 @@ def init_db() -> None:
     from . import models  # noqa: F401  (register mappings)
 
     Base.metadata.create_all(bind=engine)
-
-
-@contextmanager
-def session_scope() -> Generator[Session, None, None]:
-    db = SessionLocal()
-    try:
-        yield db
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
-    finally:
-        db.close()
 
 
 def get_db() -> Generator[Session, None, None]:

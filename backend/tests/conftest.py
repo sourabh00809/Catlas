@@ -62,7 +62,7 @@ def example_project_id(_app, example_root) -> str:
 
 @pytest.fixture(autouse=True)
 def _isolate(_app):
-    """After every test, drop projects created by that test and reset AI settings."""
+    """After every test, drop projects created by that test."""
     yield
 
     from sqlalchemy import delete, select
@@ -77,7 +77,6 @@ def _isolate(_app):
             if project.id not in _SHARED_PROJECT_IDS
         ]
         for project_id in extra:
-            db.execute(delete(models.Explanation).where(models.Explanation.project_id == project_id))
             db.execute(delete(models.Evidence).where(models.Evidence.project_id == project_id))
             db.execute(delete(models.Edge).where(models.Edge.project_id == project_id))
             db.execute(delete(models.Node).where(models.Node.project_id == project_id))
@@ -85,5 +84,4 @@ def _isolate(_app):
             db.execute(delete(models.FileRecord).where(models.FileRecord.project_id == project_id))
             db.execute(delete(models.AnalysisJob).where(models.AnalysisJob.project_id == project_id))
             db.execute(delete(models.Project).where(models.Project.id == project_id))
-        db.execute(delete(models.AppSettings))
         db.commit()

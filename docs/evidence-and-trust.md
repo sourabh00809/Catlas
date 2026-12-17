@@ -142,19 +142,6 @@ entry points, hubs, data access, tests). They are navigation shortcuts, not new
 facts. Opening one selects a real node and a real view, where the normal evidence
 rules apply.
 
-## AI explanations
-
-AI output is clearly separate from evidence:
-
-- it is disabled by default and loopback-only unless consented,
-- it receives a redacted, size-bounded context built from the selected subject,
-- it is cached by source hash and provider/model/prompt version,
-- it never edits nodes, edges or confidence,
-- the inspector keeps the evidence list visible next to any generated text.
-
-Treat an AI explanation as a reading aid. Verify claims against the evidence
-snippets and, when in doubt, open the source.
-
 ## Failure behavior
 
 The analyzer prefers an incomplete graph with disclosures over a complete-looking

@@ -40,6 +40,41 @@ global.matchMedia =
     };
   };
 
-// localStorage is provided by jsdom; no polyfill needed.
+// localStorage/shim: jsdom provides these, but Node >= 25 exposes an
+// experimental web-storage global that is `undefined` without
+// --localstorage-file and shadows jsdom's implementation, which breaks
+// bare `localStorage` references in tests. Install an in-memory store
+// whenever the ambient globals are missing.
+class MemoryStorage implements Storage {
+  private readonly data = new Map<string, string>();
+  get length(): number {
+    return this.data.size;
+  }
+  clear(): void {
+    this.data.clear();
+  }
+  getItem(key: string): string | null {
+    return this.data.get(key) ?? null;
+  }
+  key(index: number): string | null {
+    return [...this.data.keys()][index] ?? null;
+  }
+  removeItem(key: string): void {
+    this.data.delete(key);
+  }
+  setItem(key: string, value: string): void {
+    this.data.set(key, String(value));
+  }
+}
+
+for (const name of ["localStorage", "sessionStorage"] as const) {
+  if (!globalThis[name]) {
+    Object.defineProperty(globalThis, name, {
+      value: new MemoryStorage(),
+      configurable: true,
+      writable: true,
+    });
+  }
+}
 
 export {};

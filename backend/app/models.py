@@ -175,32 +175,3 @@ class AnalysisJob(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-
-
-class Explanation(Base):
-    __tablename__ = "explanations"
-    __table_args__ = (
-        UniqueConstraint(
-            "project_id", "subject_type", "subject_id", "provider", "model", "prompt_version",
-            name="uq_explanation_cache_key",
-        ),
-    )
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
-    subject_type: Mapped[str] = mapped_column(String(24))  # node|edge|project|workflow
-    subject_id: Mapped[str] = mapped_column(String(64))
-    provider: Mapped[str] = mapped_column(String(32))
-    model: Mapped[str] = mapped_column(String(128))
-    prompt_version: Mapped[int] = mapped_column(Integer, default=1)
-    source_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    content: Mapped[dict] = mapped_column(JSON)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-
-
-class AppSettings(Base):
-    __tablename__ = "app_settings"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
-    ai: Mapped[dict] = mapped_column(JSON, default=dict)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..analysis.views import edge_to_dict, node_to_dict
-from ..models import Edge, Evidence, Explanation, Node, Project
+from ..models import Edge, Evidence, Node, Project
 from ..security import is_secret_path, redact_secrets, safe_resolve
 
 EDGE_PHRASES = {
@@ -145,13 +145,6 @@ def node_detail(db: Session, project: Project, node_id: str) -> dict[str, Any]:
         notes.append("Routes are detected from framework syntax. Static analysis does not prove they are reachable at runtime.")
     if node.type == "Database":
         notes.append("Database reads and writes are detected from ORM/SQL usage patterns and marked with their confidence.")
-    explanation = db.execute(
-        select(Explanation).where(
-            Explanation.project_id == project.id, Explanation.subject_type == "node",
-            Explanation.subject_id == node_id,
-        ).order_by(Explanation.created_at.desc()).limit(1)
-    ).scalar_one_or_none()
-    settings = get_ai_settings(db)
     return {
         "node": node_to_dict(node),
         "evidence": evidence_out,
@@ -159,8 +152,6 @@ def node_detail(db: Session, project: Project, node_id: str) -> dict[str, Any]:
         "outgoing": outgoing_out,
         "source": primary_source,
         "notes": notes,
-        "ai_available": bool(settings.get("enabled")),
-        "explanation_cached": explanation is not None,
     }
 
 
@@ -185,16 +176,8 @@ def edge_detail(db: Session, project: Project, edge_id: str) -> dict[str, Any]:
         notes.append(f"Confidence {int(edge.confidence * 100)}%. It is shown as inferred, not verified.")
     if not evidence_out:
         notes.append("No code snippet was available for this relationship; use the source location to inspect it.")
-    settings = get_ai_settings(db)
     return {
         "edge": edge_to_dict(edge), "source": source_dict or None,
         "target": target_dict or None, "evidence": evidence_out,
         "explanation": explanation, "notes": notes,
-        "ai_available": bool(settings.get("enabled")),
     }
-
-
-def get_ai_settings(db: Session) -> dict[str, Any]:
-    from ..ai.service import load_ai_settings
-
-    return load_ai_settings(db)

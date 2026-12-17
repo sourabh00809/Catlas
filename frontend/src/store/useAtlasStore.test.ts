@@ -13,7 +13,6 @@ vi.mock("../lib/api", async (importOriginal) => {
     getEdgeDetail: vi.fn(),
     getSuggestions: vi.fn(),
     listWorkflows: vi.fn(),
-    getAiSettings: vi.fn(),
     getJob: vi.fn(),
     setWatch: vi.fn(),
     searchNodes: vi.fn(),
@@ -22,13 +21,11 @@ vi.mock("../lib/api", async (importOriginal) => {
     createProject: vi.fn(),
     getWorkflow: vi.fn(),
     getFile: vi.fn(),
-    explainSubject: vi.fn(),
   };
 });
 
 import * as api from "../lib/api";
 import type {
-  AISettings,
   EdgeDetail,
   GraphChildrenResponse,
   GraphEdge,
@@ -64,21 +61,7 @@ const health: Health = {
   database: "ok",
   counts: { projects: 1, nodes: 10, edges: 20 },
   active_analyses: 0,
-  ai: { enabled: false, provider: "ollama", model: "llama3.1", external: false },
   local_only: true,
-};
-
-const aiSettings: AISettings = {
-  enabled: false,
-  provider: "ollama",
-  model: "llama3.1",
-  base_url: "http://127.0.0.1:11434",
-  external_consent: false,
-  api_key_set: false,
-  max_context_chars: 12000,
-  external: false,
-  default_models: {},
-  default_base_urls: {},
 };
 
 const graph: GraphResponse = {
@@ -158,8 +141,6 @@ const nodeDetail: NodeDetail = {
   outgoing: [],
   source: null,
   notes: [],
-  ai_available: false,
-  explanation_cached: false,
 };
 
 const childDetail: NodeDetail = {
@@ -188,7 +169,6 @@ const edgeDetail: EdgeDetail = {
   evidence: [],
   explanation: null,
   notes: [],
-  ai_available: false,
 };
 
 const children: GraphChildrenResponse = {
@@ -226,7 +206,6 @@ beforeEach(() => {
   vi.mocked(api.getGraph).mockResolvedValue(graph);
   vi.mocked(api.getSuggestions).mockResolvedValue([]);
   vi.mocked(api.listWorkflows).mockResolvedValue([]);
-  vi.mocked(api.getAiSettings).mockResolvedValue(aiSettings);
 
   useAtlasStore.setState({
     selectedProjectId: "p1",

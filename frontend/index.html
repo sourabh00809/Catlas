@@ -25,7 +25,43 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Instant boot splash (replaced by React on mount): animated Catlas
+           mark so first paint is never a blank window. -->
+      <div
+        style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0c0c0c;color:#dbdbdb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif"
+      >
+        <img
+          src="/brand/catlas-mark-responsive.svg"
+          alt=""
+          width="72"
+          height="72"
+          style="animation:catlas-boot-breathe 2.2s ease-in-out infinite"
+        />
+        <div style="text-align:center">
+          <div style="font-size:15px;font-weight:600">Catlas</div>
+          <div style="font-size:12px;color:#8f8f8f;margin-top:4px">Starting local analysis engine…</div>
+        </div>
+        <div style="width:160px;height:3px;border-radius:9999px;background:#2e2e2e;overflow:hidden">
+          <span
+            style="display:block;width:40%;height:100%;border-radius:inherit;background:#2ad1c5;animation:catlas-boot-slide 1.4s ease-in-out infinite"
+          ></span>
+        </div>
+        <style>
+          @keyframes catlas-boot-breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+          }
+          @keyframes catlas-boot-slide {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(320%); }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            #root img, #root span { animation: none !important; }
+          }
+        </style>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -441,6 +441,93 @@
   }
 }
 
+/* Boot splash: the Catlas mark breathes inside a slow conic ring (brand teal)
+   over an indeterminate progress track. Both animations stop under
+   prefers-reduced-motion so startup stays calm for motion-sensitive users. */
+@keyframes catlas-splash-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 hsl(var(--accent) / 0));
+  }
+  50% {
+    transform: scale(1.06);
+    filter: drop-shadow(0 6px 18px hsl(var(--accent) / 0.35));
+  }
+}
+
+@keyframes catlas-splash-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes catlas-splash-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+.catlas-splash-logo {
+  animation: catlas-splash-breathe 2.2s ease-in-out infinite;
+}
+
+.catlas-splash-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  padding: 14px;
+}
+
+.catlas-splash-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(
+    from 0deg,
+    hsl(var(--accent) / 0) 0deg,
+    hsl(var(--accent)) 90deg,
+    hsl(var(--accent) / 0) 180deg,
+    hsl(var(--accent) / 0.45) 270deg,
+    hsl(var(--accent) / 0) 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: catlas-splash-spin 2.8s linear infinite;
+}
+
+.catlas-splash-bar {
+  width: 160px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: hsl(var(--border));
+}
+
+.catlas-splash-bar > span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: hsl(var(--accent));
+  animation: catlas-splash-slide 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catlas-splash-logo,
+  .catlas-splash-ring::before,
+  .catlas-splash-bar > span {
+    animation: none;
+  }
+}
+
 /* Group boundary resize targets. The visible handle stays small; a larger
    transparent pseudo-element makes edges and corners easy to grab. */
 .react-flow__resize-control {

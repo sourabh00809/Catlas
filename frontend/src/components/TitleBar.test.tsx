@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EMPTY_SESSION_SNAPSHOT, useAtlasStore } from "../store/useAtlasStore";
@@ -61,9 +61,10 @@ describe("TitleBar", () => {
     installBridge();
     render(<TitleBar />);
 
-    // Brand mark + app name + version were replaced by an account placeholder.
+    // Brand mark only in the leading slot; no account feature.
     expect(screen.queryByText("Catlas")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Account" })).toBeInTheDocument();
+    expect(screen.getByAltText("Catlas")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Account" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Check for updates" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Application menu" })).toBeInTheDocument();
     // No separate File/Edit/View/Window/Help buttons anymore.
@@ -122,39 +123,6 @@ describe("TitleBar", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /About Catlas/i }));
 
     expect(bridge.menuAction).toHaveBeenCalledWith("about");
-  });
-
-  it("renders a real account avatar when a provider returns signed-in state", async () => {
-    installBridge("win32", {
-      account: {
-        current: vi.fn(async () => ({
-          supported: true,
-          status: "signed-in",
-          name: "Ada Lovelace",
-          email: "ada@example.test",
-          avatarUrl: "https://example.test/avatar.png",
-          organization: "Analytical Engines",
-        })),
-      },
-    });
-    render(<TitleBar />);
-
-    const button = screen.getByRole("button", { name: "Account" });
-    await waitFor(() => expect(button.querySelector("img")).toBeInTheDocument());
-    expect(button.querySelector("img")).toHaveAttribute("src", "https://example.test/avatar.png");
-
-    fireEvent.click(button);
-    expect(screen.getByRole("dialog", { name: "Account" })).toBeInTheDocument();
-    expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
-    expect(screen.getByText("ada@example.test")).toBeInTheDocument();
-    expect(screen.getByText("Analytical Engines")).toBeInTheDocument();
-  });
-
-  it("keeps account honestly disabled without a provider", () => {
-    installBridge();
-    render(<TitleBar />);
-    fireEvent.click(screen.getByRole("button", { name: "Account" }));
-    expect(screen.getByText(/Account provider not configured/i)).toBeInTheDocument();
   });
 
   it("renames a session inline on double-click", () => {
@@ -248,7 +216,8 @@ describe("TitleBar", () => {
     expect(screen.queryByRole("button", { name: "Application menu" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "File" })).not.toBeInTheDocument();
     expect(screen.queryByText("Catlas")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Account" })).toBeInTheDocument();
+    expect(screen.getByAltText("Catlas")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Account" })).not.toBeInTheDocument();
     // In-app session tab + plus still available.
     expect(screen.getByRole("button", { name: "New session" })).toBeInTheDocument();
   });

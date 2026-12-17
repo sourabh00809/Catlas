@@ -1,0 +1,19 @@
+Catlas
+Copyright 2026 Sourabh Nokhwal and the Catlas contributors.
+
+This product includes software developed by the Catlas contributors
+(https://github.com/sourabh00809/Catlas).
+
+Licensed under the Apache License, Version 2.0 (see the LICENSE file).
+
+Third-party components
+----------------------
+Catlas is built on open-source libraries, each under its own license:
+React, Vite, Tailwind CSS, Zustand, React Flow (@xyflow/react), Dagre,
+Radix UI, Lucide, highlight.js, Devicon and Simple Icons (frontend);
+FastAPI, SQLAlchemy, Pydantic, Uvicorn and tree-sitter (backend);
+Electron and electron-updater (desktop shell). See the respective
+package.json / requirements.txt files for exact versions and licenses.
+
+Syntax token colors in the code viewer follow GitHub's published Primer
+"prettylights" palette.

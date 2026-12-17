@@ -268,8 +268,8 @@ def test_taskflow_golden_graph_matches_snapshot(example_root):
 
     Regenerate only when a resolution change is intentional:
         python -m pytest backend/tests/test_graph_builder.py::test_taskflow_golden_graph_matches_snapshot
-    prints the new digest on failure; update the constant below and document the
-    difference in docs/performance-and-migration.md.
+    prints the new digest on failure; update the constant below and record the
+    intentional change in CHANGELOG.md.
     """
     _builder, result = _build_example(example_root)
     assert len(result.nodes) == 230

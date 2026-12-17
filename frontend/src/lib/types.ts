@@ -163,8 +163,6 @@ export interface NodeDetail {
   outgoing: RelationSummary[];
   source: Evidence | null;
   notes: string[];
-  ai_available: boolean;
-  explanation_cached: boolean;
 }
 
 export interface EdgeDetail {
@@ -174,7 +172,6 @@ export interface EdgeDetail {
   evidence: Evidence[];
   explanation: string | null;
   notes: string[];
-  ai_available: boolean;
 }
 
 export interface SearchResult {
@@ -242,21 +239,6 @@ export interface FsListing {
   roots: string[];
 }
 
-export interface TreeNode {
-  name: string;
-  path: string;
-  type: "directory" | "file";
-  children: TreeNode[];
-  language: string | null;
-  is_source: boolean;
-  analyzed: boolean;
-  size: number | null;
-  symbol_count: number;
-  node_id: string | null;
-  parse_status: string | null;
-  has_children: boolean;
-}
-
 export interface FileContent {
   path: string;
   language: string;
@@ -268,62 +250,6 @@ export interface FileContent {
   redactions: number;
 }
 
-export interface AISettings {
-  enabled: boolean;
-  provider: "ollama" | "openai";
-  model: string;
-  base_url: string;
-  external_consent: boolean;
-  api_key_set: boolean;
-  max_context_chars: number;
-  external: boolean;
-  default_models: Record<string, string>;
-  default_base_urls: Record<string, string>;
-}
-
-export interface AISettingsUpdate {
-  enabled?: boolean;
-  provider?: "ollama" | "openai";
-  model?: string;
-  base_url?: string;
-  external_consent?: boolean;
-  api_key?: string;
-  max_context_chars?: number;
-}
-
-export interface AIContextPreview {
-  provider: string;
-  model: string;
-  external: boolean;
-  consent_required: boolean;
-  consent_given: boolean;
-  payload_chars: number;
-  redactions: number;
-  context: string;
-}
-
-export interface AIExplanation {
-  title: string;
-  summary: string;
-  how_it_works: string[];
-  key_concepts: string[];
-  beginner_analogy: string;
-  confidence_note: string;
-  limitations: string[];
-  suggested_next: string[];
-  grounding?: Record<string, unknown>;
-}
-
-export interface AIExplanationResponse {
-  subject_type: string;
-  subject_id: string;
-  provider: string;
-  model: string;
-  cached: boolean;
-  explanation: AIExplanation;
-  created_at: string | null;
-}
-
 export interface Health {
   status: string;
   version: string;
@@ -331,7 +257,6 @@ export interface Health {
   database: string;
   counts: { projects: number; nodes: number; edges: number };
   active_analyses: number;
-  ai: { enabled: boolean; provider: string; model: string; external: boolean };
   local_only: boolean;
 }
 

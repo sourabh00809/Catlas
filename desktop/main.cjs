@@ -37,11 +37,42 @@ if (!gotLock) {
   app.quit();
 }
 
-app.on("second-instance", () => {
+// Deep links: catlas://open?... / catlas://analyze?... delivered by the OS.
+// The renderer validates and applies them (never auto-analyzes). Links that
+// arrive before the renderer is listening are queued for take-deep-link.
+let pendingDeepLink = null;
+
+function extractDeepLink(argv) {
+  if (!Array.isArray(argv)) return null;
+  return argv.find((arg) => typeof arg === "string" && arg.startsWith("catlas://")) || null;
+}
+
+function deliverDeepLink(url) {
+  if (!url || typeof url !== "string" || url.length > 8192) return;
+  pendingDeepLink = url;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("code-atlas:deep-link", url);
+  }
+}
+
+app.on("second-instance", (_event, argv) => {
   if (mainWindow) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
   }
+  deliverDeepLink(extractDeepLink(argv));
+});
+
+// macOS delivers protocol URLs here instead of argv.
+app.on("open-url", (event, url) => {
+  event.preventDefault();
+  deliverDeepLink(url);
+});
+
+ipcMain.handle("code-atlas:take-deep-link", () => {
+  const link = pendingDeepLink;
+  pendingDeepLink = null;
+  return link;
 });
 
 function appendLog(chunk) {
@@ -649,8 +680,18 @@ ipcMain.handle("code-atlas:menu-action", async (event, action) => {
 
 app.whenReady().then(async () => {
   buildMenu();
-  createWindow();
   void initUpdate();
+  // Register catlas:// with the OS (packaged builds only; in dev that would
+  // hijack the scheme for the bare Electron binary). Cold-start links arrive
+  // in process.argv on Windows/Linux and via open-url on macOS.
+  if (app.isPackaged) {
+    try {
+      app.setAsDefaultProtocolClient("catlas");
+    } catch {
+      // Registration is best-effort; in-app links still work without it.
+    }
+  }
+  deliverDeepLink(extractDeepLink(process.argv));
 
   try {
     let targetUrl = process.env.CODE_ATLAS_DEV_URL;
@@ -661,8 +702,10 @@ app.whenReady().then(async () => {
       const port = await findFreePort(preferredPort);
       startBackend(port);
       targetUrl = `http://127.0.0.1:${port}`;
+      createWindow();
       await waitForBackend(targetUrl);
     }
+    if (!mainWindow) createWindow();
     if (mainWindow && !mainWindow.isDestroyed()) {
       activeUrl = targetUrl;
       await mainWindow.loadURL(targetUrl);

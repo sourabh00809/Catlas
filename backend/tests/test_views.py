@@ -377,7 +377,6 @@ def test_node_and_edge_inspector_expose_evidence(example_project_id):
         assert detail["evidence"]
         assert detail["outgoing"] or detail["incoming"]
         assert detail["source"]
-        assert "ai_available" in detail
 
         call_edge = db.execute(
             select(Edge).where(Edge.project_id == project.id, Edge.type == "CALLS")
@@ -388,4 +387,3 @@ def test_node_and_edge_inspector_expose_evidence(example_project_id):
         assert edge_payload["evidence"]
         assert edge_payload["edge"]["origin"]
         assert edge_payload["explanation"]
-        assert "ai_available" in edge_payload

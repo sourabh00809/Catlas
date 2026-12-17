@@ -97,6 +97,9 @@ class ProjectCreate(BaseModel):
     path: str = Field(min_length=1, max_length=4096)
     name: str | None = Field(default=None, max_length=255)
     watch: bool = False
+    # IDE/deep-link attach sets this False: register the folder without
+    # starting work the user has not explicitly approved in that surface.
+    analyze: bool = True
 
     @field_validator("path")
     @classmethod
@@ -117,21 +120,6 @@ class ProjectOut(BaseModel):
     capabilities: dict[str, Any] = Field(default_factory=dict)
     watcher_enabled: bool = False
     analysis_version: int = 0
-
-
-class JobOut(BaseModel):
-    id: str
-    project_id: str
-    kind: str
-    status: str
-    progress: float
-    stage: str
-    message: str | None = None
-    error: str | None = None
-    stats: dict[str, Any] = Field(default_factory=dict)
-    created_at: datetime | None = None
-    started_at: datetime | None = None
-    finished_at: datetime | None = None
 
 
 class TreeNode(BaseModel):
@@ -170,8 +158,6 @@ class NodeDetail(BaseModel):
     evidence: list[EvidenceOut] = Field(default_factory=list)
     incoming: list[RelationSummary] = Field(default_factory=list)
     outgoing: list[RelationSummary] = Field(default_factory=list)
-    ai_available: bool = False
-    explanation_cached: bool = False
     source: EvidenceOut | None = None
     notes: list[str] = Field(default_factory=list)
 
@@ -183,7 +169,6 @@ class EdgeDetail(BaseModel):
     evidence: list[EvidenceOut] = Field(default_factory=list)
     explanation: str | None = None
     notes: list[str] = Field(default_factory=list)
-    ai_available: bool = False
 
 
 class SearchResult(BaseModel):
@@ -228,34 +213,6 @@ class Workflow(BaseModel):
     edge_ids: list[str] = Field(default_factory=list)
     origin: str = "static"
     notes: list[str] = Field(default_factory=list)
-
-
-class AIProviderConfig(BaseModel):
-    enabled: bool = False
-    provider: Literal["ollama", "openai"] = "ollama"
-    model: str = "llama3.1"
-    base_url: str = "http://127.0.0.1:11434"
-    external_consent: bool = False
-    api_key_set: bool = False
-    api_key: str | None = None
-    max_context_chars: int = 14000
-
-
-class AIExplanationRequest(BaseModel):
-    subject_type: Literal["node", "edge", "project", "workflow"]
-    subject_id: str
-    force: bool = False
-
-
-class AIContextPreview(BaseModel):
-    provider: str
-    model: str
-    external: bool
-    consent_required: bool
-    consent_given: bool
-    payload_chars: int
-    redactions: int
-    context: str
 
 
 class FsEntry(BaseModel):

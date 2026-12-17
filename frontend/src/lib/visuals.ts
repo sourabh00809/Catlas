@@ -151,12 +151,10 @@ export function edgeVisual(type: string): EdgeVisual {
 }
 
 export const VIEW_OPTIONS = [
-  { id: "overview", label: "Overview", hint: "Inferred systems and how they relate", direction: "TB" as const },
   { id: "architecture", label: "Architecture", hint: "Systems, folders and module dependencies", direction: "TB" as const },
   { id: "files", label: "Files", hint: "Folder tree and analyzed files", direction: "LR" as const },
   { id: "callgraph", label: "Call graph", hint: "Statically resolved calls", direction: "LR" as const },
   { id: "dataflow", label: "Data flow", hint: "Arguments, returns and data stores", direction: "LR" as const },
   { id: "dependencies", label: "Dependencies", hint: "Imports between files and packages", direction: "LR" as const },
   { id: "execution", label: "Execution path", hint: "Static route-to-data walk (not a runtime trace)", direction: "LR" as const },
-  { id: "impact", label: "Impact", hint: "Reverse references to a focused element", direction: "LR" as const },
 ] as const;

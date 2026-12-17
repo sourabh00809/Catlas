@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AccountDialog } from "./AccountDialog";
-import { CircleUserRound, Download, Menu, Plus, X } from "lucide-react";
+import { Download, Menu, Plus, X } from "lucide-react";
 
 import { KeyboardShortcutsDialog } from "./KeyboardShortcutsDialog";
 import { cn, safeStorageGet, safeStorageSet } from "../lib/utils";
-import type { AccountState, SnapLayout, UpdateState } from "../desktop";
+import type { SnapLayout, UpdateState } from "../desktop";
 import { selectSelectedProject, useAtlasStore, type WorkspaceTab } from "../store/useAtlasStore";
 
 /**
@@ -161,8 +160,6 @@ export function TitleBar() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [accountState, setAccountState] = useState<AccountState>({ supported: false, status: "disabled" });
   const [renamingTabId, setRenamingTabId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const renameCancelledRef = useRef(false);
@@ -193,16 +190,6 @@ export function TitleBar() {
     }
     return unsubscribe;
   }, [bridge]);
-
-  // Optional real account provider; no local/fake identity is invented.
-  const accountBridge = bridge?.account;
-  useEffect(() => {
-    if (!accountBridge) return;
-    void accountBridge.current().then(setAccountState).catch((error) => {
-      setAccountState({ supported: true, status: "error", error: error instanceof Error ? error.message : String(error) });
-    });
-    return accountBridge.onState?.(setAccountState);
-  }, [accountBridge]);
 
   // Optional app updater (renderer mirrors main-process state; unsupported
   // builds keep an honest disabled control instead of faking an update).
@@ -479,30 +466,12 @@ export function TitleBar() {
       }}
     >
       <div className="flex shrink-0 items-center pr-1">
-        {/* Real provider-optional account slot; no placeholder identity. */}
-        <button
-          type="button"
-          aria-label="Account"
-          title={
-            accountState.status === "signed-in"
-              ? accountState.name?.trim() || accountState.email?.trim() || "Account"
-              : accountState.supported
-                ? "Account"
-                : "Account provider not configured"
-          }
-          onClick={() => setAccountOpen(true)}
-          className="titlebar-no-drag flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
-        >
-          {accountState.avatarUrl ? (
-            <img src={accountState.avatarUrl} alt="" className="h-5 w-5 rounded-full object-cover" referrerPolicy="no-referrer" />
-          ) : accountState.status === "signed-in" ? (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/15 text-[0.625rem] font-semibold leading-none text-accent">
-              {((accountState.name?.trim() || accountState.email?.trim() || "?").charAt(0) || "?").toUpperCase()}
-            </span>
-          ) : (
-            <CircleUserRound size={17} strokeWidth={1.75} />
-          )}
-        </button>
+        <img
+          src="/brand/catlas-mark-responsive.svg"
+          alt="Catlas"
+          className="titlebar-no-drag h-6 w-6 shrink-0 object-contain"
+          draggable={false}
+        />
       </div>
 
       {!isMac ? (
@@ -763,12 +732,6 @@ export function TitleBar() {
       </div>
     </header>
       <KeyboardShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-      <AccountDialog
-        open={accountOpen}
-        onClose={() => setAccountOpen(false)}
-        accountState={accountState}
-        supported={accountState.supported}
-      />
     </>
   );
 }

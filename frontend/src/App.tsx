@@ -10,8 +10,10 @@ import { JobStrip, Toasts } from "./components/Toasts";
 import { TitleBar } from "./components/TitleBar";
 import { TopBar } from "./components/TopBar";
 import { WorkflowPanel } from "./components/WorkflowPanel";
-import { Button, Spinner } from "./components/ui";
-import { eventsUrl, parseEvent } from "./lib/api";
+import { Button } from "./components/ui";
+import { createProject as apiCreateProject, eventsUrl, parseEvent } from "./lib/api";
+import { parseCatlasLink, type CatlasLink } from "./lib/deepLink";
+import { openSourceInEditor } from "./lib/host";
 import {
   clampInspectorWidth,
   clampSidebarWidth,
@@ -187,6 +189,69 @@ function AtlasShell() {
     return () => source.close();
   }, [selectedProjectId]);
 
+  // Deep links (desktop catlas://): validated navigation only. Applying a
+  // link may attach a new folder (analyze:false) and select/focus nodes, but
+  // analysis itself always asks first.
+  useEffect(() => {
+    const bridge = window.codeAtlasDesktop;
+    if (!bridge?.onDeepLink || !booted) return;
+    const normalizeRoot = (value: string) =>
+      value.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+    const applyLink = async (raw: string) => {
+      const link: CatlasLink | null = parseCatlasLink(raw);
+      if (!link) return;
+      const state = useAtlasStore.getState();
+      let project =
+        state.projects.find((candidate) => link.projectId && candidate.id === link.projectId) ??
+        (link.project
+          ? state.projects.find((candidate) => normalizeRoot(candidate.root_path) === normalizeRoot(link.project!))
+          : undefined);
+      try {
+        if (!project && link.project) {
+          const created = await apiCreateProject({ path: link.project, analyze: false });
+          await state.refreshProjects();
+          project = created.project;
+        }
+      } catch (error) {
+        state.pushToast({
+          title: "Could not open linked project",
+          description: error instanceof Error ? error.message : String(error),
+          variant: "error",
+        });
+        return;
+      }
+      if (!project) {
+        state.pushToast({
+          title: "Linked project not found",
+          description: "This Catlas link does not match a known project on this machine.",
+          variant: "info",
+        });
+        return;
+      }
+      if (state.selectedProjectId !== project.id) await state.selectProject(project.id);
+      const fresh = useAtlasStore.getState();
+      if (link.view) await fresh.setView(link.view);
+      if (link.nodeId) {
+        await fresh.focusOn(link.nodeId);
+      } else if (link.file && link.line) {
+        // No node target: open the linked source line in the user's editor.
+        const separator = project.root_path.includes("\\") ? "\\" : "/";
+        const absolute = `${project.root_path.replace(/[\\/]+$/, "")}${separator}${link.file}`;
+        await openSourceInEditor(absolute, link.line);
+      }
+      if (link.action === "analyze") {
+        const confirmed = window.confirm(
+          `Start Catlas analysis for “${project.name}”? Files are read locally; nothing is uploaded or executed.`,
+        );
+        if (confirmed) void fresh.analyze();
+      }
+    };
+    void bridge.takePendingDeepLink?.().then((pending) => {
+      if (pending) void applyLink(pending);
+    });
+    return bridge.onDeepLink((url) => void applyLink(url));
+  }, [booted]);
+
   // Poll the job endpoint while an analysis is in flight.
   useEffect(() => {
     if (!analyzing) return;
@@ -278,9 +343,22 @@ function AtlasShell() {
 
   if (!booted && (loadingProjects || !backendError)) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-3 bg-background text-foreground">
-        <Spinner className="h-6 w-6 text-primary" />
-        <p className="text-xs text-muted-foreground">Starting Catlas…</p>
+      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-background text-foreground">
+        <div className="catlas-splash-ring">
+          <img
+            src="/brand/catlas-mark-responsive.svg"
+            alt=""
+            className="catlas-splash-logo h-16 w-16 object-contain"
+            draggable={false}
+          />
+        </div>
+        <div className="text-center">
+          <p className="text-sm font-semibold tracking-tight">Catlas</p>
+          <p className="mt-1 text-xs text-muted-foreground">Starting local analysis engine…</p>
+        </div>
+        <div className="catlas-splash-bar" aria-hidden="true">
+          <span />
+        </div>
       </div>
     );
   }

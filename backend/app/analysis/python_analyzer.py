@@ -76,14 +76,6 @@ def _literal_str(node: ast.AST | None) -> str | None:
     return None
 
 
-def _framework_from_decorator(name: str) -> str | None:
-    root = name.split(".")[0].lower()
-    if root in {"app", "router", "blueprint", "bp", "api", "routes", "public", "admin", "v1", "v2"}:
-        if name.split(".")[-1].lower() in ROUTE_DECORATOR_METHODS:
-            return "FastAPI" if name.split(".")[-1].lower() in HTTP_METHODS else "Flask"
-    return None
-
-
 def analyze_python(path: str, source: str) -> RawFile:
     lines = source.splitlines()
     raw = RawFile(

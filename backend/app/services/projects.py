@@ -7,20 +7,18 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from ..analysis.pipeline import load_source_preview
 from ..analysis.scanner import detect_language
 from ..models import (
     AnalysisCache,
     AnalysisJob,
     Edge,
     Evidence,
-    Explanation,
     FileRecord,
     Node,
     Project,
 )
 from ..schemas import TreeNode
-from ..security import is_secret_path, safe_resolve, validate_project_root
+from ..security import validate_project_root
 
 
 def create_project(db: Session, raw_path: str, name: str | None = None) -> Project:
@@ -60,7 +58,6 @@ def delete_project(db: Session, project: Project) -> None:
     db.execute(delete(Evidence).where(Evidence.project_id == project.id))
     db.execute(delete(Edge).where(Edge.project_id == project.id))
     db.execute(delete(Node).where(Node.project_id == project.id))
-    db.execute(delete(Explanation).where(Explanation.project_id == project.id))
     db.delete(project)
     db.commit()
 
@@ -129,22 +126,6 @@ def build_tree(db: Session, project: Project, path: str = "") -> list[TreeNode]:
     return children
 
 
-def read_project_file(db: Session, project: Project, rel_path: str, start_line: int = 1,
-                      end_line: int | None = None) -> Any:
-    normalized = rel_path.replace("\\", "/").lstrip("/")
-    record = db.execute(
-        select(FileRecord).where(FileRecord.project_id == project.id, FileRecord.path == normalized)
-    ).scalar_one_or_none()
-    if record is None:
-        raise FileNotFoundError("This file is not part of the analyzed project")
-    if is_secret_path(normalized):
-        raise PermissionError("Secret or credential files are excluded from Code Atlas")
-    safe_path = safe_resolve(project.root_path, normalized)
-    if not safe_path.is_file():
-        raise FileNotFoundError("The file no longer exists on disk")
-    return load_source_preview(project, normalized, start_line, end_line)
-
-
 def toggle_watcher(db: Session, project: Project, enabled: bool) -> bool:
     project.watcher_enabled = enabled
     db.commit()
@@ -155,13 +136,3 @@ def toggle_watcher(db: Session, project: Project, enabled: bool) -> bool:
     else:
         watcher_manager.stop(project.id)
     return enabled
-
-
-def list_node_files(db: Session, project: Project) -> list[dict[str, Any]]:
-    nodes = db.execute(
-        select(Node).where(Node.project_id == project.id, Node.type == "File")
-    ).scalars()
-    return [
-        {"id": node.id, "path": node.file_path, "name": node.name, "language": node.language}
-        for node in nodes if node.file_path
-    ]

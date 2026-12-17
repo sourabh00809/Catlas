@@ -81,7 +81,7 @@ def looks_binary(prefix: bytes, rel_path: str = "") -> bool:
 
 
 def redact_secrets(text: str) -> tuple[str, int]:
-    """Redact credential-like material. Used for evidence snippets and anything sent to AI."""
+    """Redact credential-like material. Used for evidence snippets and source previews."""
     if not text:
         return text, 0
     count = 0

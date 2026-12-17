@@ -17,6 +17,7 @@ node_modules/
 frontend/dist/
 .vite/
 *.log
+*.tsbuildinfo
 
 # OS / editor
 .DS_Store
@@ -30,7 +31,6 @@ backend/dist/
 backend/*.spec
 desktop/dist/
 
-# Tauri shell
-desktop-tauri/target/
-desktop-tauri/gen/
-desktop-tauri/bundle/
+# Launcher caches / local config (never commit a machine's launcher state)
+.catlas/
+launcher-cache/

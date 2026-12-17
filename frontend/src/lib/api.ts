@@ -1,8 +1,4 @@
 import type {
-  AIExplanationResponse,
-  AIContextPreview,
-  AISettings,
-  AISettingsUpdate,
   AnalysisEvent,
   EdgeDetail,
   FileContent,
@@ -16,7 +12,6 @@ import type {
   Project,
   SearchResult,
   Suggestion,
-  TreeNode,
   Workflow,
   WorkflowSummary,
 } from "./types";
@@ -33,23 +28,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers);
-  if (init?.body && !headers.has("Content-Type")) {
-    headers.set("Content-Type", "application/json");
-  }
-  let response: Response;
-  try {
-    response = await fetch(path, { ...init, headers });
-  } catch (error) {
-    throw new ApiError(0, error instanceof Error ? error.message : "Could not reach Code Atlas");
-  }
-
-  if (response.status === 204) {
+function handlePayload<T>(status: number, text: string): T {
+  if (status === 204) {
     return undefined as T;
   }
-
-  const text = await response.text();
   let payload: unknown = null;
   if (text) {
     try {
@@ -59,8 +41,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
   }
 
-  if (!response.ok) {
-    let detail = `Request failed with status ${response.status}`;
+  if (status < 200 || status >= 300) {
+    let detail = `Request failed with status ${status}`;
     const maybe = payload as { detail?: unknown } | null;
     if (maybe && typeof maybe.detail === "string") {
       detail = maybe.detail;
@@ -72,10 +54,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } else if (typeof payload === "string" && payload.trim()) {
       detail = payload;
     }
-    throw new ApiError(response.status, detail);
+    throw new ApiError(status, detail);
   }
 
   return payload as T;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (init?.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  let response: Response;
+  try {
+    response = await fetch(path, { ...init, headers });
+  } catch (error) {
+    throw new ApiError(0, error instanceof Error ? error.message : "Could not reach Code Atlas");
+  }
+  return handlePayload<T>(response.status, await response.text());
 }
 
 export interface ProjectCreateResult {
@@ -98,19 +94,11 @@ export function listProjects(): Promise<Project[]> {
   return request<Project[]>("/api/projects");
 }
 
-export function getProject(projectId: string): Promise<Project> {
-  return request<Project>(`/api/projects/${encodeURIComponent(projectId)}`);
-}
-
-export function createProject(payload: { path: string; name?: string; watch?: boolean }): Promise<ProjectCreateResult> {
+export function createProject(payload: { path: string; name?: string; watch?: boolean; analyze?: boolean }): Promise<ProjectCreateResult> {
   return request<ProjectCreateResult>("/api/projects", {
     method: "POST",
     body: JSON.stringify(payload),
   });
-}
-
-export function deleteProject(projectId: string): Promise<void> {
-  return request<void>(`/api/projects/${encodeURIComponent(projectId)}`, { method: "DELETE" });
 }
 
 export function analyzeProject(projectId: string, full = false): Promise<AnalyzeResult> {
@@ -203,14 +191,6 @@ export function getWorkflow(projectId: string, workflowId: string): Promise<Work
   );
 }
 
-export function getTree(projectId: string, path = ""): Promise<TreeNode[]> {
-  const params = new URLSearchParams();
-  if (path) params.set("path", path);
-  return request<TreeNode[]>(
-    `/api/projects/${encodeURIComponent(projectId)}/tree?${params.toString()}`,
-  );
-}
-
 export function getFile(
   projectId: string,
   path: string,
@@ -229,42 +209,6 @@ export function browseFs(path = "", showHidden = false): Promise<FsListing> {
   if (path) params.set("path", path);
   if (showHidden) params.set("show_hidden", "true");
   return request<FsListing>(`/api/fs?${params.toString()}`);
-}
-
-export function getAiSettings(): Promise<AISettings> {
-  return request<AISettings>("/api/ai/settings");
-}
-
-export function updateAiSettings(payload: AISettingsUpdate): Promise<AISettings> {
-  return request<AISettings>("/api/ai/settings", {
-    method: "PUT",
-    body: JSON.stringify(payload),
-  });
-}
-
-export function testAiProvider(): Promise<Record<string, unknown>> {
-  return request<Record<string, unknown>>("/api/ai/test", { method: "POST" });
-}
-
-export function previewAiContext(
-  projectId: string,
-  subjectType: string,
-  subjectId: string,
-): Promise<AIContextPreview> {
-  const params = new URLSearchParams({ subject_type: subjectType, subject_id: subjectId });
-  return request<AIContextPreview>(
-    `/api/projects/${encodeURIComponent(projectId)}/ai/preview?${params.toString()}`,
-  );
-}
-
-export function explainSubject(
-  projectId: string,
-  payload: { subject_type: string; subject_id: string; force?: boolean },
-): Promise<AIExplanationResponse> {
-  return request<AIExplanationResponse>(
-    `/api/projects/${encodeURIComponent(projectId)}/ai/explain`,
-    { method: "POST", body: JSON.stringify(payload) },
-  );
 }
 
 export function eventsUrl(projectId: string): string {
