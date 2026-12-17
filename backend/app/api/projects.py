@@ -48,7 +48,7 @@ def create(payload: ProjectCreate, db: Session = Depends(get_db)) -> dict[str, A
         raise bad_request(str(exc)) from exc
     fresh = project.status in {"created", "error"} and project.analysis_version == 0
     job = None
-    if fresh and payload.analyze:
+    if fresh:
         job = manager.request(project.id, full=True, kind="full")
     if payload.watch:
         try:

@@ -17,7 +17,7 @@ from .api import health as health_api
 from .api import inspector as inspector_api
 from .api import projects as projects_api
 from .api import search as search_api
-from .api import suggestions as suggestions_api
+from .api import workflows as workflows_api
 from .config import ALLOWED_ORIGINS, FRONTEND_DIST_DIR, HOST, PORT
 from .db import init_db
 
@@ -69,7 +69,7 @@ for router in (
     graph_api.router,
     inspector_api.router,
     search_api.router,
-    suggestions_api.router,
+    workflows_api.router,
     events_api.router,
     fs_api.router,
 ):
@@ -95,7 +95,12 @@ if _frontend_dist.is_dir():
         app.mount("/assets", StaticFiles(directory=str(assets)), name="assets")
 
     @app.get("/{full_path:path}", include_in_schema=False)
-    def spa(full_path: str) -> FileResponse:
+    def spa(full_path: str):
+        # Unknown API paths are a hard 404, never the SPA shell.
+        if full_path == "api" or full_path.startswith("api/"):
+            from fastapi.responses import JSONResponse
+
+            return JSONResponse({"detail": "Not found"}, status_code=404)
         candidate = _frontend_dist / full_path
         if full_path and candidate.is_file():
             return FileResponse(candidate)

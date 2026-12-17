@@ -23,11 +23,16 @@ def test_projects_graph_search_and_guidance(client, example_project_id):
     assert projects.status_code == 200
     assert any(item["id"] == example_project_id for item in projects.json())
 
-    overview = client.get(f"/api/projects/{example_project_id}/graph", params={"view": "overview"})
-    assert overview.status_code == 200
-    payload = overview.json()
+    architecture = client.get(f"/api/projects/{example_project_id}/graph", params={"view": "architecture"})
+    assert architecture.status_code == 200
+    payload = architecture.json()
     assert payload["nodes"]
     assert payload["project_id"] == example_project_id
+
+    # Removed views are rejected, not silently served.
+    for removed_view in ("overview", "impact"):
+        removed = client.get(f"/api/projects/{example_project_id}/graph", params={"view": removed_view})
+        assert removed.status_code == 400
 
     execution = client.get(
         f"/api/projects/{example_project_id}/graph", params={"view": "execution", "depth": 2}
@@ -51,8 +56,7 @@ def test_projects_graph_search_and_guidance(client, example_project_id):
     assert detail_payload["evidence"] or detail_payload["source"]
 
     suggestions = client.get(f"/api/projects/{example_project_id}/suggestions")
-    assert suggestions.status_code == 200
-    assert suggestions.json()
+    assert suggestions.status_code == 404
 
     workflows = client.get(f"/api/projects/{example_project_id}/workflows")
     assert workflows.status_code == 200

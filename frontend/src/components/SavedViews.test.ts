@@ -10,7 +10,7 @@ describe("saved graph views", () => {
     const view: SavedGraphView = {
       id: "v1",
       name: "View 1",
-      view: "overview",
+      view: "architecture",
       depth: 2,
       hiddenEdgeTypes: ["CONTAINS"],
       dimmedOpacity: 0.45,

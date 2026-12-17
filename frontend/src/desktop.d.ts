@@ -35,9 +35,6 @@ export interface CodeAtlasDesktopBridge {
   menuAction: (action: string) => Promise<unknown>;
   applyTheme?: (theme: "light" | "dark") => Promise<boolean>;
   openInEditor?: (path: string, line?: number) => Promise<boolean>;
-  /** Drain a deep link that arrived before the renderer was listening. */
-  takePendingDeepLink?: () => Promise<string | null>;
-  onDeepLink?: (callback: (url: string) => void) => () => void;
   update?: {
     check: () => Promise<UpdateState>;
     install: () => Promise<UpdateState>;

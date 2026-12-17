@@ -11,7 +11,6 @@ import type {
   NodeDetail,
   Project,
   SearchResult,
-  Suggestion,
   Workflow,
   WorkflowSummary,
 } from "./types";
@@ -94,7 +93,7 @@ export function listProjects(): Promise<Project[]> {
   return request<Project[]>("/api/projects");
 }
 
-export function createProject(payload: { path: string; name?: string; watch?: boolean; analyze?: boolean }): Promise<ProjectCreateResult> {
+export function createProject(payload: { path: string; name?: string; watch?: boolean }): Promise<ProjectCreateResult> {
   return request<ProjectCreateResult>("/api/projects", {
     method: "POST",
     body: JSON.stringify(payload),
@@ -175,10 +174,6 @@ export function searchNodes(
   return request<SearchResult[]>(
     `/api/projects/${encodeURIComponent(projectId)}/search?${params.toString()}`,
   );
-}
-
-export function getSuggestions(projectId: string): Promise<Suggestion[]> {
-  return request<Suggestion[]>(`/api/projects/${encodeURIComponent(projectId)}/suggestions`);
 }
 
 export function listWorkflows(projectId: string): Promise<WorkflowSummary[]> {

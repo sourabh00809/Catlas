@@ -15,7 +15,6 @@ import type {
   NodeDetail,
   Project,
   SearchResult,
-  Suggestion,
   Workflow,
   WorkflowSummary,
 } from "../lib/types";
@@ -103,7 +102,6 @@ export interface SessionSnapshot {
   focusSnapshot: FocusSnapshot | null;
   job: Job | null;
   analyzing: boolean;
-  suggestions: Suggestion[];
   workflows: WorkflowSummary[];
 }
 
@@ -136,7 +134,6 @@ export const EMPTY_SESSION_SNAPSHOT: SessionSnapshot = {
   focusSnapshot: null,
   job: null,
   analyzing: false,
-  suggestions: [],
   workflows: [],
 };
 
@@ -163,7 +160,6 @@ function captureSession(state: AtlasState): SessionSnapshot {
     focusSnapshot: state.focusSnapshot,
     job: state.job,
     analyzing: state.analyzing,
-    suggestions: state.suggestions,
     workflows: state.workflows,
   };
 }
@@ -230,7 +226,6 @@ interface AtlasState {
   renameTab: (id: string, title: string) => void;
 
   // Guidance -------------------------------------------------------------
-  suggestions: Suggestion[];
   workflows: WorkflowSummary[];
   activeWorkflow: Workflow | null;
   workflowOpen: boolean;
@@ -280,7 +275,6 @@ interface AtlasState {
   selectPinned: () => Promise<void>;
   clearSelection: () => void;
   loadGuidance: () => Promise<void>;
-  runSuggestion: (suggestion: Suggestion) => Promise<void>;
   openWorkflow: (workflowId: string) => Promise<void>;
   closeWorkflow: () => void;
   analyze: (full?: boolean) => Promise<void>;
@@ -527,7 +521,6 @@ export const useAtlasStore = create<AtlasState>()(
       tabs: [{ id: "tab-1", snapshot: EMPTY_SESSION_SNAPSHOT }],
       activeTabId: "tab-1",
 
-      suggestions: [],
       workflows: [],
       activeWorkflow: null,
       workflowOpen: false,
@@ -555,20 +548,18 @@ export const useAtlasStore = create<AtlasState>()(
         bootstrapStarted = true;
         // Read recovery before any set() triggers the recovery writer.
         const recovery = readSessionRecovery();
-        // Overview/Impact were removed from the Views list; migrate any
-        // persisted or recovered snapshot that still points at them.
-        const persistedView = get().view;
-        const recoveredView = recovery?.tabs.find((tab) => tab.id === recovery.activeTabId)?.snapshot.view;
-        if (
-          persistedView === "overview" ||
-          persistedView === "impact" ||
-          recoveredView === "overview" ||
-          recoveredView === "impact"
-        ) {
+        // Overview/Impact views were removed; migrate any persisted or
+        // recovered snapshot that still points at them (raw strings from
+        // storage, hence the untyped comparison set).
+        const removedViews: readonly string[] = ["overview", "impact"];
+        const persistedView: string = get().view;
+        const recoveredView: string | undefined =
+          recovery?.tabs.find((tab) => tab.id === recovery.activeTabId)?.snapshot.view;
+        if (removedViews.includes(persistedView) || (recoveredView && removedViews.includes(recoveredView))) {
           set({ view: "architecture" });
           if (recovery) {
             for (const tab of recovery.tabs) {
-              if (tab.snapshot.view === "overview" || tab.snapshot.view === "impact") {
+              if (removedViews.includes(tab.snapshot.view)) {
                 tab.snapshot.view = "architecture";
               }
             }
@@ -679,7 +670,6 @@ export const useAtlasStore = create<AtlasState>()(
           expansions: {},
           expandedNodeIds: [],
           expandingNodeIds: [],
-          suggestions: [],
           workflows: [],
           graphFullscreen: false,
         }),
@@ -1059,29 +1049,11 @@ export const useAtlasStore = create<AtlasState>()(
         const projectId = get().selectedProjectId;
         if (!projectId) return;
         try {
-          const [suggestions, workflows] = await Promise.all([
-            api.getSuggestions(projectId),
-            api.listWorkflows(projectId),
-          ]);
+          const workflows = await api.listWorkflows(projectId);
           if (get().selectedProjectId !== projectId) return;
-          set({ suggestions, workflows });
+          set({ workflows });
         } catch {
           // Guidance is optional; a failure must not break the graph.
-        }
-      },
-
-      runSuggestion: async (suggestion) => {
-        const focus =
-          suggestion.focus_ids.length === 1 &&
-          suggestion.suggested_view !== "overview" &&
-          suggestion.suggested_view !== "architecture"
-            ? suggestion.focus_ids[0]
-            : null;
-        const view = suggestion.suggested_view as GraphView;
-        set({ view });
-        await get().loadGraph({ view, focus });
-        if (suggestion.focus_ids.length > 0) {
-          void get().selectNode(suggestion.focus_ids[0]);
         }
       },
 

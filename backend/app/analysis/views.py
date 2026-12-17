@@ -46,14 +46,12 @@ CHILD_TYPE_ORDER = {
 DATA_EDGE_TYPES = {"PASSES_DATA_TO", "RETURNS_TO", "READS_FROM", "WRITES_TO", "REQUESTS"}
 CALL_EDGE_TYPES = {"CALLS", "EXTENDS", "IMPLEMENTS", "USES", "TESTS", "HANDLES", "REQUESTS"}
 VIEW_EDGE_TYPES = {
-    "overview": {"CONTAINS", "IMPORTS", "CALLS", "USES", "REQUESTS"},
     "architecture": {"CONTAINS", "IMPORTS", "CALLS", "USES", "REQUESTS"},
     "files": {"CONTAINS", "IMPORTS", "USES"},
     "callgraph": CALL_EDGE_TYPES,
     "dataflow": DATA_EDGE_TYPES | {"CALLS", "HANDLES", "CONTAINS"},
     "execution": CALL_EDGE_TYPES | DATA_EDGE_TYPES | {"CONTAINS"},
     "dependencies": {"IMPORTS", "CONTAINS"},
-    "impact": CALL_EDGE_TYPES,
 }
 
 
@@ -713,59 +711,6 @@ class GraphViews:
         )
 
     # ------------------------------------------------------------------ views
-    def overview(self, focus_id: str | None, depth: int = 2) -> dict[str, Any]:
-        project_id = self._project_id()
-        systems = self._system_nodes()
-        if focus_id and focus_id in self.nodes:
-            # Overview is normally project + systems, but a focus is an explicit
-            # drill-down. Show the focused node's containment context instead of
-            # dropping it because it is not a system.
-            ids = self._focus_context(focus_id, depth=depth)
-            levels = "immediate" if depth <= 1 else f"up to {depth} levels of"
-            result = self._result(
-                "overview",
-                ids,
-                VIEW_EDGE_TYPES["overview"] | {"CONTAINS"},
-                focus_id,
-                [
-                    f"Focused on {self.nodes[focus_id]['name']}. Showing {levels} containment context."
-                ],
-                meta={"focus_depth": depth},
-            )
-            return result
-        if not systems:
-            dirs = self._top_level_dirs()
-            ids = set(dirs) | ({project_id} if project_id else set())
-            return self._result("overview", ids, {"CONTAINS", "IMPORTS", "CALLS", "USES"}, None,
-                                ["No architectural systems were inferred; showing top-level folders."])
-        ids = set(systems) | ({project_id} if project_id else set())
-        edges = [
-            edge for edge in self.edges
-            if edge["type"] == "CONTAINS" and edge["source_id"] == project_id and edge["target_id"] in systems
-        ]
-        edges += [
-            edge for edge in self.edges
-            if edge["type"] in VIEW_EDGE_TYPES["overview"] and edge["source_id"] in systems and edge["target_id"] in systems
-        ]
-        notes = [
-            "System grouping is inferred from frameworks, folders, routes and imports; it is not a runtime architecture.",
-            "Each system card is backed by real files. Expand a card to see its files.",
-        ]
-        # Reuse _result for breadcrumbs/capabilities, but pass the aggregate edges directly.
-        node_set = self._budget(ids, focus_id)
-        edges = [edge for edge in edges if edge["source_id"] in node_set and edge["target_id"] in node_set]
-        return {
-            "project_id": self.project.id, "view": "overview", "focus_id": focus_id,
-            "nodes": [self.nodes[node_id] for node_id in node_set], "edges": edges,
-            "breadcrumbs": self._breadcrumbs(focus_id), "capabilities": self.project.capabilities or {},
-            "meta": {
-                "total_nodes": len(self.nodes), "total_edges": len(self.edges),
-                "shown_nodes": len(node_set), "shown_edges": len(edges),
-                "truncated": len(node_set) < len(ids), "systems": len(systems),
-            },
-            "notes": self.notes + notes,
-        }
-
     def architecture(self, focus_id: str | None, depth: int = 2) -> dict[str, Any]:
         project_id = self._project_id()
         if focus_id and focus_id in self.nodes:
@@ -1056,22 +1001,8 @@ class GraphViews:
         return self._result("execution", ids, edge_types, focus_id, notes,
                             meta={"static_path": True, "depth": effective_depth, "entry_nodes": sorted(start_ids)[:10]})
 
-    def impact(self, focus_id: str | None, depth: int) -> dict[str, Any]:
-        if not focus_id or focus_id not in self.nodes:
-            return self._result("impact", set(), {"CALLS"}, focus_id,
-                                ["Select a function, class or file to calculate its static change impact."],
-                                meta={"need_focus": True})
-        ids, traversed = self._neighbors({focus_id}, depth, {"CALLS", "HANDLES", "TESTS", "USES"},
-                                         reverse=True, reverse_only=True)
-        ids.add(focus_id)
-        return self._result("impact", ids, {"CALLS", "HANDLES", "TESTS", "USES"}, focus_id,
-                            ["Static reverse dependencies: these elements reference the selected element and may be affected by a change. This is not a runtime guarantee."],
-                            meta={"static_impact": True, "depth": depth})
-
     def build(self, view: str, focus_id: str | None = None, depth: int = 2) -> dict[str, Any]:
         depth = max(1, min(8, depth))
-        if view == "overview":
-            return self.overview(focus_id, depth)
         if view == "architecture":
             return self.architecture(focus_id, depth)
         if view == "files":
@@ -1084,6 +1015,4 @@ class GraphViews:
             return self.dependencies(focus_id, depth)
         if view == "execution":
             return self.execution(focus_id, depth)
-        if view == "impact":
-            return self.impact(focus_id, depth)
-        return self.overview(focus_id)
+        return self.architecture(focus_id, depth)

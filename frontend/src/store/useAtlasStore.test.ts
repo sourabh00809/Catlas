@@ -11,7 +11,6 @@ vi.mock("../lib/api", async (importOriginal) => {
     getNodeChildren: vi.fn(),
     getNodeDetail: vi.fn(),
     getEdgeDetail: vi.fn(),
-    getSuggestions: vi.fn(),
     listWorkflows: vi.fn(),
     getJob: vi.fn(),
     setWatch: vi.fn(),
@@ -66,7 +65,7 @@ const health: Health = {
 
 const graph: GraphResponse = {
   project_id: "p1",
-  view: "overview",
+  view: "architecture",
   focus_id: null,
   nodes: [],
   edges: [],
@@ -204,7 +203,6 @@ beforeEach(() => {
   vi.mocked(api.getHealth).mockResolvedValue(health);
   vi.mocked(api.listProjects).mockResolvedValue([project]);
   vi.mocked(api.getGraph).mockResolvedValue(graph);
-  vi.mocked(api.getSuggestions).mockResolvedValue([]);
   vi.mocked(api.listWorkflows).mockResolvedValue([]);
 
   useAtlasStore.setState({
@@ -216,7 +214,7 @@ beforeEach(() => {
     job: null,
     toasts: [],
     theme: "dark",
-    view: "overview",
+    view: "architecture",
     depth: 2,
     focusId: null,
     searchQuery: "",
@@ -567,7 +565,7 @@ describe("useAtlasStore", () => {
     await useAtlasStore.getState().focusOn("n1");
 
     expect(api.getGraph).toHaveBeenCalledWith("p1", {
-      view: "overview",
+      view: "architecture",
       depth: 2,
       focus: "n1",
     });

@@ -1,12 +1,10 @@
 export type GraphView =
-  | "overview"
   | "architecture"
   | "files"
   | "callgraph"
   | "dataflow"
   | "dependencies"
-  | "execution"
-  | "impact";
+  | "execution";
 
 export type NodeType =
   | "Project"
@@ -184,18 +182,6 @@ export interface SearchResult {
   description: string | null;
   score: number;
   snippet: string | null;
-}
-
-export interface Suggestion {
-  id: string;
-  title: string;
-  question: string;
-  description: string;
-  focus_ids: string[];
-  suggested_view: string;
-  evidence: string[];
-  available: boolean;
-  reason: string | null;
 }
 
 export interface WorkflowSummary {

@@ -18,7 +18,7 @@ EdgeType = Literal[
     "REQUESTS",
 ]  # noqa: E501
 
-GraphView = Literal["overview", "architecture", "files", "callgraph", "dataflow", "execution", "dependencies", "impact"]
+GraphView = Literal["architecture", "files", "callgraph", "dataflow", "execution", "dependencies"]
 
 
 class NodeOut(BaseModel):
@@ -97,9 +97,6 @@ class ProjectCreate(BaseModel):
     path: str = Field(min_length=1, max_length=4096)
     name: str | None = Field(default=None, max_length=255)
     watch: bool = False
-    # IDE/deep-link attach sets this False: register the folder without
-    # starting work the user has not explicitly approved in that surface.
-    analyze: bool = True
 
     @field_validator("path")
     @classmethod
@@ -181,18 +178,6 @@ class SearchResult(BaseModel):
     description: str | None = None
     score: float = 0.0
     snippet: str | None = None
-
-
-class Suggestion(BaseModel):
-    id: str
-    title: str
-    question: str
-    description: str
-    focus_ids: list[str] = Field(default_factory=list)
-    suggested_view: str = "architecture"
-    evidence: list[str] = Field(default_factory=list)
-    available: bool = True
-    reason: str | None = None
 
 
 class WorkflowStep(BaseModel):

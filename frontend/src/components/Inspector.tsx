@@ -8,7 +8,6 @@ import {
   Copy,
   Crosshair,
   FileCode2,
-  Link2,
   Loader2,
   Pin,
   ShieldCheck,
@@ -22,7 +21,6 @@ import {
   shortPath,
   titleCase,
 } from "../lib/format";
-import { buildCatlasLink } from "../lib/deepLink";
 import { highlightLines, languageFromPath } from "../lib/highlight";
 import { canOpenInEditor, openSourceInEditor } from "../lib/host";
 import type {
@@ -421,11 +419,6 @@ function NodePanel({
 }) {
   const focusOn = useAtlasStore((state) => state.focusOn);
   const selectNode = useAtlasStore((state) => state.selectNode);
-  const pushToast = useAtlasStore((state) => state.pushToast);
-  const currentView = useAtlasStore((state) => state.view);
-  const project = useAtlasStore(
-    (state) => state.projects.find((candidate) => candidate.id === state.selectedProjectId) ?? null,
-  );
   const pinnedInspector = useAtlasStore((state) => state.pinnedInspector);
   const pinInspector = useAtlasStore((state) => state.pinInspector);
   const unpinInspector = useAtlasStore((state) => state.unpinInspector);
@@ -508,37 +501,6 @@ function NodePanel({
               <Crosshair size={12} />
               Focus in graph
             </Button>
-            {project ? (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  title="Copy a catlas:// link to this node. Links can reveal local folder paths — share them carefully."
-                  onClick={() => {
-                    const link = buildCatlasLink({
-                      project: project.root_path,
-                      projectId: project.id,
-                      view: currentView,
-                      nodeId: node.id,
-                      file: node.file_path ?? undefined,
-                      line: node.start_line ?? undefined,
-                    });
-                    void navigator.clipboard?.writeText(link).then(
-                      () =>
-                        pushToast({
-                          title: "Catlas link copied",
-                          description: "Anyone opening it needs Catlas on this machine.",
-                          variant: "success",
-                        }),
-                      () => pushToast({ title: "Could not copy link", variant: "error" }),
-                    );
-                  }}
-                >
-                  <Link2 size={12} />
-                  Copy link
-                </Button>
-              </>
-            ) : null}
           </div>
 
           {node.file_path ? (

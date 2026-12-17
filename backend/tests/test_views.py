@@ -8,7 +8,7 @@ from app.models import Edge, Node, Project
 from app.services.inspector import edge_detail, node_detail
 
 
-VIEWS = ["overview", "architecture", "files", "callgraph", "dataflow", "dependencies", "execution"]
+VIEWS = ["architecture", "files", "callgraph", "dataflow", "dependencies", "execution"]
 
 
 def _project(db, project_id: str) -> Project:
@@ -25,10 +25,6 @@ def test_every_view_builds_with_nodes(example_project_id):
             assert graph["view"] == view
             assert graph["nodes"], f"{view} returned no nodes"
             assert all(node["project_id"] == project.id for node in graph["nodes"])
-
-        impact = GraphViews(db, project).build("impact", focus_id=None, depth=2)
-        assert impact["nodes"] == []
-        assert impact["meta"]["view_meta"].get("need_focus") is True
 
 
 def test_execution_view_reaches_database_with_default_depth(example_project_id):
@@ -120,7 +116,7 @@ def test_focus_keeps_child_visible_in_aggregate_views(example_project_id):
         }
         assert file_children
 
-        for view in ("overview", "architecture"):
+        for view in ("architecture",):
             graph = views.build(view, focus_id=tasks_file["id"], depth=2)
             node_ids = {node["id"] for node in graph["nodes"]}
             assert tasks_file["id"] in node_ids, f"{view} dropped the focused file"
@@ -188,7 +184,7 @@ def test_focus_depth_changes_containment_context(example_project_id):
         }
         assert grandchildren
 
-        for view in ("overview", "architecture"):
+        for view in ("architecture",):
             shallow = views.build(view, focus_id=backend_dir["id"], depth=1)
             deep = views.build(view, focus_id=backend_dir["id"], depth=2)
             shallow_ids = {node["id"] for node in shallow["nodes"]}

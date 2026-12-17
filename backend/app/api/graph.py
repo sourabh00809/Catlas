@@ -10,13 +10,13 @@ from .deps import bad_request, get_project
 
 router = APIRouter(prefix="/api/projects", tags=["graph"])
 
-VALID_VIEWS = {"overview", "architecture", "files", "callgraph", "dataflow", "dependencies", "execution", "impact"}
+VALID_VIEWS = {"architecture", "files", "callgraph", "dataflow", "dependencies", "execution"}
 
 
 @router.get("/{project_id}/graph", response_model=GraphResponse)
 def graph(
     project_id: str,
-    view: str = Query("overview"),
+    view: str = Query("architecture"),
     focus: str | None = Query(None),
     depth: int = Query(2, ge=1, le=8),
     node_limit: int = Query(600, ge=20, le=2500),

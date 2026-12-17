@@ -4,18 +4,11 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..schemas import Suggestion, Workflow
-from ..services.suggestions import suggestions
+from ..schemas import Workflow
 from ..services.workflows import get_workflow, list_workflows
 from .deps import get_project, not_found
 
-router = APIRouter(prefix="/api/projects", tags=["guidance"])
-
-
-@router.get("/{project_id}/suggestions", response_model=list[Suggestion])
-def get_suggestions(project_id: str, db: Session = Depends(get_db)) -> list[dict]:
-    project = get_project(db, project_id)
-    return suggestions(db, project)
+router = APIRouter(prefix="/api/projects", tags=["workflows"])
 
 
 @router.get("/{project_id}/workflows")

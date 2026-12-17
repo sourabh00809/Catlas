@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The single source of truth for the version number is the root
 [`VERSION`](VERSION) file — see [docs/releases.md](docs/releases.md).
 
+## [Unreleased]
+
+### Removed
+
+- Overview and Impact graph views (backend and UI); Architecture is the
+  default view.
+- Guided questions (suggestions API, service, and store state).
+- `catlas://` deep links (OS protocol registration, Copy link, and the
+  attach-without-analyze project option).
+- Catlas Lens VS Code extension track (extension package, webview bundle,
+  backend auth/runtime discovery, resolve endpoint).
+
 ## [0.1.0] — 2026-12-13
 
 First public release.

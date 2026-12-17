@@ -1938,14 +1938,12 @@ class GraphBuilder:
         })
         capabilities = {
             "views": {
-                "overview": True,
                 "architecture": True,
                 "files": True,
                 "callgraph": edge_types.get("CALLS", 0) > 0,
                 "dataflow": sum(edge_types.get(item, 0) for item in ("PASSES_DATA_TO", "RETURNS_TO", "READS_FROM", "WRITES_TO", "REQUESTS")) > 0,
                 "execution": edge_types.get("CALLS", 0) > 0,
                 "dependencies": edge_types.get("IMPORTS", 0) > 0,
-                "impact": edge_types.get("CALLS", 0) > 0,
             },
             "has_routes": bool(self.route_nodes),
             "has_database": bool(self.database_nodes),

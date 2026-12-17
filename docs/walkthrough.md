@@ -15,7 +15,7 @@ Two artifacts ship today:
 | Time | On screen | Narration beat |
 | --- | --- | --- |
 | 00:00 | Animated Catlas-mark splash → project picker | "AI wrote it. Catlas shows you what it actually does." Open `examples/taskflow`, click **Analyze this folder**. |
-| 00:40 | Overview, fit-to-view | Inferred systems: Backend, Frontend, Database, Tests. Point out the "heuristic" honesty labels. |
+| 00:40 | Architecture, fit-to-view | Inferred systems: Backend, Frontend, Database, Tests. Point out the "heuristic" honesty labels. |
 | 01:20 | Architecture → Files; expand `backend` | Containment edges; real language logos; expand reveals one level, packed in a matrix. |
 | 02:10 | Call graph; hover a node | Directional flow lanes on neighbours; `i`/`o` badges; switch to **Ignore unlinked nodes**. |
 | 03:00 | Data flow → Dependencies | Reads/writes and imports, each anchored to a source line. |

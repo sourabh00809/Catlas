@@ -188,7 +188,7 @@ def _route_workflow(db: Session, project: Project, graph: _Graph, route: Node) -
     )
 
 
-def _overview_workflow(db: Session, project: Project, graph: _Graph) -> Workflow | None:
+def _lay_of_the_land_workflow(db: Session, project: Project, graph: _Graph) -> Workflow | None:
     systems = [node for node in graph.nodes.values() if node.type == "Module"]
     if not systems:
         return None
@@ -206,7 +206,7 @@ def _overview_workflow(db: Session, project: Project, graph: _Graph) -> Workflow
             [system.id], graph=graph, db=db, kind="inference",
         ))
     return Workflow(
-        id="wf_overview", title="Get the lay of the land",
+        id="wf_lay_of_the_land", title="Get the lay of the land",
         summary="A guided tour of the project's inferred systems, starting from measured file facts.",
         steps=steps, node_ids=[node.id for node in systems] + ([project_node.id] if project_node else []),
         edge_ids=[], origin="static",
@@ -282,9 +282,9 @@ def _api_workflow(db: Session, project: Project, graph: _Graph, api: Node) -> Wo
 def list_workflows(db: Session, project: Project) -> list[dict[str, Any]]:
     graph = _Graph(db, project)
     workflows: list[Workflow] = []
-    overview = _overview_workflow(db, project, graph)
-    if overview:
-        workflows.append(overview)
+    lay_of_the_land = _lay_of_the_land_workflow(db, project, graph)
+    if lay_of_the_land:
+        workflows.append(lay_of_the_land)
     routes = [node for node in graph.nodes.values() if node.type == "Route"]
     for route in sorted(routes, key=lambda item: (item.file_path or "", item.start_line or 0))[:8]:
         workflows.append(_route_workflow(db, project, graph, route))
@@ -302,8 +302,8 @@ def list_workflows(db: Session, project: Project) -> list[dict[str, Any]]:
 
 def get_workflow(db: Session, project: Project, workflow_id: str) -> Workflow | None:
     graph = _Graph(db, project)
-    if workflow_id == "wf_overview":
-        return _overview_workflow(db, project, graph)
+    if workflow_id == "wf_lay_of_the_land":
+        return _lay_of_the_land_workflow(db, project, graph)
     if workflow_id == "wf_tests":
         return _tests_workflow(db, project, graph)
     if workflow_id.startswith("wf_route_"):

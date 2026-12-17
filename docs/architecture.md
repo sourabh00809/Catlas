@@ -51,7 +51,7 @@ there is a single local process at `127.0.0.1:8756`.
 | `app/analysis/watcher.py` | Per-project watchdog observers |
 | `app/jobs.py` | Background analysis manager and job lifecycle |
 | `app/events.py` | In-process SSE broker |
-| `app/services/` | Projects, inspector, search, suggestions, workflows |
+| `app/services/` | Projects, inspector, search, workflows |
 
 ## Data model
 
@@ -166,8 +166,6 @@ view. It never writes. The loaded snapshot is cached per project and analysis
 run, so switching views does not re-read thousands of rows; the cache key
 changes when an analysis completes.
 
-- **overview** — project + inferred `Module` systems, plus aggregate edges
-  between systems.
 - **architecture** — systems, top-level folders and the project.
 - **files** — folder/file tree; drills into a system, folder or file's imports.
 - **callgraph** — symbols and call/inheritance/test edges; a file or system
@@ -179,8 +177,6 @@ changes when an analysis completes.
   note. A cycle is a fact about import statements, not a runtime failure.
 - **execution** — forward static walk from routes (or likely entry points), with
   an explicit `static_path` note and depth.
-- **impact** — reverse static references to a focused element, with an explicit
-  "not a runtime guarantee" note.
 
 Each response includes `meta` (`total_nodes`, `total_edges`, `shown_nodes`,
 `shown_edges`, `truncated`, optional focus/view metadata) and `notes`. The graph
@@ -233,8 +229,8 @@ even in aggregate views; the view adds the focused node, its ancestors and its
 descendants up to the selected depth as containment context. Focus is always
 retained by the node budget, so it cannot silently fall back to only the
 parent-level graph. The depth control therefore means containment hops in
-overview/architecture and relationship hops in call graph, data flow,
-dependencies, execution and impact. It is disabled with explanatory text when no
+architecture and relationship hops in call graph, data flow,
+dependencies and execution. It is disabled with explanatory text when no
 node is focused or the view has no focus-based expansion.
 
 ## Visual encoding

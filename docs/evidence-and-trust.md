@@ -110,20 +110,16 @@ Code Atlas does not infer runtime values, mutate state, follow variables through
 arbitrary control flow, or simulate execution. The Data flow view is a map of
 statically knowable data relationships, not a taint or runtime analysis.
 
-## Execution and impact
+## Execution
 
 The Execution view is a **static call path**. It starts from detected HTTP routes
 (or likely top-level functions when no routes exist) and walks resolved call and
 data edges forward. Conditions, dynamic dispatch and runtime configuration can
 change what actually runs; the view says so in its notes.
 
-The Impact view is the reverse: elements that reference the focused element
-through calls, handlers, tests or uses. It answers "what might be affected by a
-change", not "what will definitely break".
-
 ## Inferred systems
 
-The Overview and Architecture views group files into `Module` nodes using
+The Architecture view groups files into `Module` nodes using
 frameworks, folder names, routes and imports. This is a reading aid:
 
 - each system is backed by real files that can be opened,
@@ -132,12 +128,12 @@ frameworks, folder names, routes and imports. This is a reading aid:
   `heuristic:aggregation` and labelled inferred,
 - the view carries a note explaining that this is not a runtime architecture.
 
-If no system grouping is available, Overview falls back to top-level folders and
+If no system grouping is available, Architecture falls back to top-level folders and
 says so.
 
-## Guidance and walkthroughs
+## Walkthroughs
 
-Guided questions and walkthroughs are generated from the stored graph (routes,
+Walkthroughs are generated from the stored graph (routes,
 entry points, hubs, data access, tests). They are navigation shortcuts, not new
 facts. Opening one selects a real node and a real view, where the normal evidence
 rules apply.

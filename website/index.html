@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f3efe6" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="color-scheme" content="dark light" />
     <meta name="description" content="Catlas — download for Windows, macOS and Linux." />
     <meta property="og:title" content="Catlas" />
@@ -25,7 +25,7 @@
     -->
     <style>
       :root {
-        --paper: #f3efe6;
+        --paper: #ffffff; /* the white of the mascot/logo fur */
         --ink: #141414;
         --orange: #ff6b35;
         --bg: #0c0c0c;
@@ -190,6 +190,147 @@
         right: -30px;
       }
 
+      /* Snapshot cards scattered around the hero stage. */
+      .shot {
+        position: absolute;
+        z-index: 2;
+        width: 248px;
+        margin: 0;
+        background: #fff;
+        border: 3px solid var(--ink);
+        box-shadow: 7px 7px 0 var(--ink);
+        overflow: hidden;
+        transform: rotate(var(--r, 0deg));
+        animation: shot-in 0.7s var(--d, 0s)
+            cubic-bezier(0.34, 1.56, 0.64, 1) backwards,
+          shot-float 6s ease-in-out 1.2s infinite alternate;
+      }
+
+      .shot-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 10px;
+        border-bottom: 3px solid var(--ink);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .shot-bar i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--ink);
+        flex: none;
+      }
+
+      .shot-bar i:first-child {
+        background: var(--orange);
+      }
+
+      .shot-bar i:nth-child(2) {
+        background: var(--teal-dark);
+      }
+
+      .shot-bar span {
+        margin-left: 3px;
+      }
+
+      .shot img {
+        display: block;
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+        object-position: center 38%;
+        transition: transform 0.35s ease;
+      }
+
+      .shot:hover {
+        z-index: 6;
+      }
+
+      .shot:hover img {
+        transform: scale(1.06);
+      }
+
+      .shot-a {
+        --r: -5deg;
+        --d: 0.35s;
+        top: 15%;
+        left: 3.5%;
+      }
+
+      .shot-b {
+        --r: 4deg;
+        --d: 0.5s;
+        top: 13%;
+        right: 3.5%;
+      }
+
+      .shot-c {
+        --r: 3deg;
+        --d: 0.65s;
+        bottom: 12%;
+        left: 4.5%;
+      }
+
+      .shot-d {
+        --r: -4deg;
+        --d: 0.8s;
+        bottom: 13%;
+        right: 4.5%;
+      }
+
+      @keyframes shot-in {
+        from {
+          opacity: 0;
+          transform: translateY(24px) rotate(var(--r)) scale(0.92);
+        }
+        to {
+          opacity: 1;
+          transform: rotate(var(--r));
+        }
+      }
+
+      @keyframes shot-float {
+        from {
+          transform: rotate(var(--r)) translateY(0);
+        }
+        to {
+          transform: rotate(var(--r)) translateY(-8px);
+        }
+      }
+
+      @media (max-width: 1150px) {
+        .shot {
+          width: 200px;
+        }
+        .shot img {
+          height: 124px;
+        }
+      }
+
+      @media (max-width: 880px) {
+        .shot {
+          width: 164px;
+        }
+        .shot img {
+          height: 104px;
+        }
+        .shot-c,
+        .shot-d {
+          display: none;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .shot {
+          display: none;
+        }
+      }
+
       .topbar {
         position: absolute;
         top: 0;
@@ -203,14 +344,18 @@
       }
 
       .wordmark {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
         font-weight: 900;
         font-size: 1.05rem;
         letter-spacing: 0.02em;
       }
 
-      .wordmark i {
-        color: var(--orange);
-        font-style: normal;
+      .wordmark img {
+        height: 34px;
+        width: auto;
+        display: block;
       }
 
       .topbar .cta {
@@ -236,8 +381,7 @@
         box-shadow: 1px 1px 0 rgba(20, 20, 20, 0.85);
       }
 
-      .topbar .cta:focus-visible,
-      .sticker:focus-visible {
+      .topbar .cta:focus-visible {
         outline: 3px solid var(--orange);
         outline-offset: 3px;
       }
@@ -295,7 +439,7 @@
       .ring text {
         font-size: 13px;
         font-weight: 800;
-        letter-spacing: 3.5px;
+        letter-spacing: 4.05px;
         fill: var(--ink);
         text-transform: uppercase;
       }
@@ -306,16 +450,26 @@
         }
       }
 
-      /* Teal arch doorway the mascot stands in, hard offset shadow. */
+      /* Glass arch doorway the mascot stands in; brand shows through it. */
       .arch {
         position: relative;
         z-index: 2;
         width: min(370px, 64vw);
         aspect-ratio: 4 / 5;
-        border: 3px solid var(--ink);
+        border: 2px solid rgba(20, 20, 20, 0.14);
         border-radius: 999px 999px 22px 22px;
-        background: linear-gradient(180deg, var(--teal), var(--teal-dark));
-        box-shadow: 12px 12px 0 var(--ink);
+        /* Glassmorphism: translucent tint + light backdrop blur so the
+           CATLAS wordmark behind the arch stays visible through it. */
+        background: linear-gradient(
+          160deg,
+          rgba(255, 255, 255, 0.38),
+          rgba(42, 209, 197, 0.16) 55%,
+          rgba(255, 255, 255, 0.14)
+        );
+        backdrop-filter: blur(7px) saturate(1.35);
+        -webkit-backdrop-filter: blur(7px) saturate(1.35);
+        box-shadow: 0 24px 60px rgba(20, 20, 20, 0.16),
+          inset 0 1px 0 rgba(255, 255, 255, 0.75);
         overflow: hidden;
         animation: arch-in 0.8s 0.15s cubic-bezier(0.34, 1.56, 0.64, 1)
           backwards;
@@ -342,6 +496,7 @@
         max-width: 96%;
         object-fit: contain;
         object-position: bottom;
+        filter: drop-shadow(0 10px 18px rgba(20, 20, 20, 0.18));
         animation: bob 5s ease-in-out infinite;
         transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
         transform-origin: bottom center;
@@ -366,85 +521,6 @@
         }
       }
 
-      /* Orange sticker badge on the arch corner. */
-      .sticker {
-        position: absolute;
-        z-index: 3;
-        top: 6%;
-        right: -4%;
-        background: var(--orange);
-        color: var(--ink);
-        font-weight: 900;
-        font-size: 0.95rem;
-        letter-spacing: 0.04em;
-        text-decoration: none;
-        padding: 10px 16px;
-        border: 3px solid var(--ink);
-        border-radius: 999px;
-        box-shadow: 5px 5px 0 var(--ink);
-        transform: rotate(10deg);
-        animation: sticker-in 0.6s 0.55s cubic-bezier(0.34, 1.8, 0.64, 1)
-          backwards;
-        transition: transform 0.15s ease;
-      }
-
-      .sticker:hover {
-        transform: rotate(4deg) scale(1.06);
-      }
-
-      @keyframes sticker-in {
-        from {
-          opacity: 0;
-          transform: rotate(24deg) scale(0.4);
-        }
-        to {
-          opacity: 1;
-          transform: rotate(10deg) scale(1);
-        }
-      }
-
-      /* Twinkling sparkles. */
-      .sparkle {
-        position: absolute;
-        z-index: 3;
-        color: var(--orange);
-        pointer-events: none;
-        animation: twinkle 2.4s ease-in-out infinite;
-      }
-
-      .sparkle-a {
-        top: 12%;
-        left: 8%;
-        width: 30px;
-      }
-
-      .sparkle-b {
-        bottom: 18%;
-        right: 7%;
-        width: 22px;
-        animation-delay: 0.9s;
-      }
-
-      .sparkle-c {
-        top: 22%;
-        right: 16%;
-        width: 18px;
-        color: var(--teal-dark);
-        animation-delay: 1.6s;
-      }
-
-      @keyframes twinkle {
-        0%,
-        100% {
-          transform: scale(0.6) rotate(0deg);
-          opacity: 0.35;
-        }
-        50% {
-          transform: scale(1.15) rotate(35deg);
-          opacity: 1;
-        }
-      }
-
       /* Black marquee strip along the hero bottom. */
       .marquee {
         position: absolute;
@@ -462,7 +538,7 @@
       .marquee-track {
         display: flex;
         width: max-content;
-        animation: marquee 18s linear infinite;
+        animation: marquee 25s linear infinite;
       }
 
       .marquee-track span {
@@ -709,9 +785,8 @@
         .ring,
         .arch,
         .arch .mascot,
-        .sticker,
-        .sparkle,
         .marquee-track,
+        .shot,
         .badge {
           animation: none;
         }
@@ -741,8 +816,71 @@
       <div class="dots dots-tl" aria-hidden="true"></div>
       <div class="dots dots-br" aria-hidden="true"></div>
 
+      <figure class="shot shot-a">
+        <figcaption class="shot-bar">
+          <i></i><i></i><i></i><span>Architecture</span>
+        </figcaption>
+        <img
+          src="assets/shots/architecture.jpg"
+          alt="Catlas Architecture view — systems, folders and requests in the taskflow example"
+          width="1100"
+          height="394"
+          loading="eager"
+          decoding="async"
+        />
+      </figure>
+
+      <figure class="shot shot-b">
+        <figcaption class="shot-bar">
+          <i></i><i></i><i></i><span>Data flow</span>
+        </figcaption>
+        <img
+          src="assets/shots/dataflow.jpg"
+          alt="Catlas Data flow view — CalcEngine folders reading from and writing to data stores"
+          width="1100"
+          height="646"
+          loading="eager"
+          decoding="async"
+        />
+      </figure>
+
+      <figure class="shot shot-c">
+        <figcaption class="shot-bar">
+          <i></i><i></i><i></i><span>Call graph</span>
+        </figcaption>
+        <img
+          src="assets/shots/callgraph.jpg"
+          alt="Catlas Call graph view — Python functions and their calls (main, read_input, walk, normalize)"
+          width="1100"
+          height="687"
+          loading="eager"
+          decoding="async"
+        />
+      </figure>
+
+      <figure class="shot shot-d">
+        <figcaption class="shot-bar">
+          <i></i><i></i><i></i><span>Files</span>
+        </figcaption>
+        <img
+          src="assets/shots/files.jpg"
+          alt="Catlas Files view — CalcEngine folders and analyzed files"
+          width="1100"
+          height="581"
+          loading="eager"
+          decoding="async"
+        />
+      </figure>
+
       <header class="topbar">
-        <span class="wordmark">CATLAS<i>.</i></span>
+        <span class="wordmark"
+          ><img
+            src="assets/favicon.svg"
+            alt=""
+            width="34"
+            height="34"
+          />CATLAS</span
+        >
         <a class="cta" href="#download">Download ↓</a>
       </header>
 
@@ -758,7 +896,7 @@
           </defs>
           <text>
             <textPath href="#ring-circle">
-              CATLAS • CODE ATLAS • CATLAS • CODE ATLAS •
+              MEET CATLAS • HELLO! • MEET CATLAS • HELLO! •
             </textPath>
           </text>
         </svg>
@@ -773,49 +911,21 @@
           />
         </div>
 
-        <a class="sticker" href="#download">FREE ↓</a>
-
-        <svg
-          class="sparkle sparkle-a"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path
-            d="M12 0c1.2 6.8 3.2 8.8 10 10-6.8 1.2-8.8 3.2-10 10C10.8 13.2 8.8 11.2 2 10 8.8 8.8 10.8 6.8 12 0z"
-          />
-        </svg>
-        <svg
-          class="sparkle sparkle-b"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path
-            d="M12 0c1.2 6.8 3.2 8.8 10 10-6.8 1.2-8.8 3.2-10 10C10.8 13.2 8.8 11.2 2 10 8.8 8.8 10.8 6.8 12 0z"
-          />
-        </svg>
-        <svg
-          class="sparkle sparkle-c"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path
-            d="M12 0c1.2 6.8 3.2 8.8 10 10-6.8 1.2-8.8 3.2-10 10C10.8 13.2 8.8 11.2 2 10 8.8 8.8 10.8 6.8 12 0z"
-          />
-        </svg>
       </div>
 
       <div class="marquee" aria-hidden="true">
         <div class="marquee-track">
           <span
-            >CATLAS <b>✦</b> SEE YOUR CODE <b>✦</b> CATLAS <b>✦</b> SEE YOUR
-            CODE <b>✦</b>&nbsp;</span
+            >WINDOWS <b>•</b> MACOS <b>•</b> LINUX <b>•</b>
+            WINDOWS <b>•</b> MACOS <b>•</b> LINUX <b>•</b>
+            WINDOWS <b>•</b> MACOS <b>•</b> LINUX
+            <b>•</b> WINDOWS <b>•</b> MACOS <b>•</b> LINUX <b>•</b>&nbsp;</span
           >
           <span
-            >CATLAS <b>✦</b> SEE YOUR CODE <b>✦</b> CATLAS <b>✦</b> SEE YOUR
-            CODE <b>✦</b>&nbsp;</span
+            >WINDOWS <b>•</b> MACOS <b>•</b> LINUX <b>•</b>
+            WINDOWS <b>•</b> MACOS <b>•</b> LINUX <b>•</b>
+            WINDOWS <b>•</b> MACOS <b>•</b> LINUX
+            <b>•</b> WINDOWS <b>•</b> MACOS <b>•</b> LINUX <b>•</b>&nbsp;</span
           >
         </div>
       </div>
@@ -1026,14 +1136,18 @@
             brand.appendChild(span);
             letters.push(span);
           });
-          // Two rAFs so the .pre state paints before transitioning out.
-          requestAnimationFrame(function () {
-            requestAnimationFrame(function () {
-              letters.forEach(function (span) {
-                span.classList.remove("pre");
-              });
+          // Two rAFs so the .pre state paints before transitioning out;
+          // the timeout is a fallback for throttled-rAF environments
+          // (background tabs) so letters never stay hidden.
+          var revealLetters = function () {
+            letters.forEach(function (span) {
+              span.classList.remove("pre");
             });
+          };
+          requestAnimationFrame(function () {
+            requestAnimationFrame(revealLetters);
           });
+          setTimeout(revealLetters, 150);
         }
 
         /* BlurText pattern: wrap heading words for staggered un-blur. */
@@ -1074,6 +1188,12 @@
           revealEls.forEach(function (el) {
             io.observe(el);
           });
+          // Fallback: never leave content hidden if IO is throttled.
+          setTimeout(function () {
+            revealEls.forEach(function (el) {
+              el.classList.add("in");
+            });
+          }, 2500);
         } else {
           revealEls.forEach(function (el) {
             el.classList.add("in");

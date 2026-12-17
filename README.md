@@ -30,14 +30,12 @@ below are the real app analyzing the bundled [`examples/taskflow`](examples/task
 
 | View | What it shows | Preview |
 | --- | --- | --- |
-| **Overview** | Inferred systems and how they relate (grouping is heuristic, and labelled as such) | [![Overview](docs/screenshots/overview.png)](docs/screenshots/overview.png) |
 | **Architecture** | Systems, top-level folders and the project, with imports/calls/requests between groups | [![Architecture](docs/screenshots/architecture.png)](docs/screenshots/architecture.png) |
 | **Files** | Folder tree and analyzed files, each with its real language logo | [![Files](docs/screenshots/files.png)](docs/screenshots/files.png) |
 | **Call graph** | Statically resolved calls, inheritance, implementation, tests and handlers | [![Call graph](docs/screenshots/callgraph.png)](docs/screenshots/callgraph.png) |
 | **Data flow** | Statically known arguments, returns, database reads/writes and API requests | [![Data flow](docs/screenshots/dataflow.png)](docs/screenshots/dataflow.png) |
 | **Dependencies** | Files, internal modules and external libraries — every `IMPORTS` edge anchored to an import statement | [![Dependencies](docs/screenshots/dependencies.png)](docs/screenshots/dependencies.png) |
 | **Execution path** | A static route-to-data walk (route → function → method → repository). **Not a runtime trace** | [![Execution path](docs/screenshots/execution.png)](docs/screenshots/execution.png) |
-| **Impact** | Reverse references to a focused element: who may be affected by a change. **Not a guarantee** | [![Impact](docs/screenshots/impact.png)](docs/screenshots/impact.png) |
 
 Click any node or edge and the **evidence inspector** shows its facts, neighbours, and the exact
 file/line snippets behind it — syntax-highlighted with GitHub's Primer theme in both dark and light:
@@ -53,7 +51,7 @@ file/line snippets behind it — syntax-highlighted with GitHub's Primer theme i
   links that follow nodes as they move, and directional hover lanes over neighbours.
 - **Honest limits** — dynamic dispatch, callbacks and reflection are recorded as `unresolved_calls`
   and disclosed in the inspector, never silently invented.
-- **Guided questions & walkthroughs** generated from the real graph; `Ctrl/Cmd+K` searches everything.
+- **Walkthroughs** generated from the real graph; `Ctrl/Cmd+K` searches everything.
 - **Incremental analysis** — only changed files are re-parsed; optional watch mode re-analyzes on save.
 
 ## Downloads

@@ -4,7 +4,6 @@ from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.models import Node, Project
-from app.services.suggestions import suggestions
 from app.services.workflows import get_workflow, list_workflows
 
 
@@ -15,7 +14,7 @@ def test_workflow_catalog_covers_routes_apis_and_tests(example_project_id):
         ids = {item["id"] for item in workflows}
         titles = " | ".join(item["title"] for item in workflows)
 
-        assert "wf_overview" in ids
+        assert "wf_lay_of_the_land" in ids
         assert "wf_tests" in ids
         assert any(item.startswith("wf_route_") for item in ids)
         assert "Trace calls to" in titles
@@ -56,16 +55,3 @@ def test_create_route_workflow_traces_service_and_repository(example_project_id)
                    for name, node_type, path in reached)
         assert workflow.steps[-1].kind == "limitation"
         assert "runtime trace" in workflow.steps[-1].description
-
-
-def test_beginner_suggestions_are_grounded(example_project_id):
-    with SessionLocal() as db:
-        project = db.get(Project, example_project_id)
-        items = suggestions(db, project)
-        assert items
-        assert all(item.get("title") for item in items)
-        categories = {item.get("category") for item in items}
-        assert categories
-        # Suggestions never claim runtime truth.
-        blob = " ".join(str(item) for item in items).lower()
-        assert "static" in blob or "route" in blob or "test" in blob
