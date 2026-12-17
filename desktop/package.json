@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Visualise code written by AI for better understanding",
   "author": "Sourabh Nokhwal",
+  "homepage": "https://github.com/sourabh00809/Catlas",
   "license": "Apache-2.0",
   "main": "main.cjs",
   "scripts": {
@@ -98,6 +99,7 @@
       "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
     },
     "linux": {
+      "maintainer": "Sourabh Nokhwal",
       "target": [
         "AppImage",
         "deb"
