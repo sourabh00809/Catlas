@@ -609,7 +609,7 @@ export function TitleBar() {
                     setRenamingTabId(tab.id);
                     setRenameDraft(label);
                   }}
-                  title={`${label} — double-click to rename`}
+                  title={`${label}: double-click to rename`}
                   className="flex min-w-0 items-center"
                 >
                   <span className="truncate font-medium">{label}</span>

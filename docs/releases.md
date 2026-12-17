@@ -27,7 +27,7 @@ package versions.
    publishes them to the GitHub Release with `electron-updater` metadata,
    and attaches `SHA256SUMS.txt` for verification.
 4. The website ([catlas-web](https://github.com/sourabh00809/catlas-web)) and
-   the launchers read the latest release from the GitHub API — no manual
+   the launchers read the latest release from the GitHub API, no manual
    version bumps needed there.
 
 ## Code signing
@@ -35,7 +35,7 @@ package versions.
 Installers are currently **unsigned**: Windows shows a SmartScreen prompt and
 macOS blocks the first launch (steps in [install.md](install.md)). Signing is
 wired into the release workflow and activates automatically once the secrets
-below exist in repo **Settings → Secrets and variables → Actions** — nothing
+below exist in repo **Settings → Secrets and variables → Actions**, nothing
 else needs to change. Until then every build stays unsigned and succeeds.
 
 Never commit certificates: `.pfx`/`.p12`/`.pem` files are gitignored. Store
@@ -44,18 +44,18 @@ them only as CI secrets (base64-encode files before pasting:
 
 ### Windows (Authenticode)
 
-Option A — OV certificate file (works in CI as-is):
+Option A: OV certificate file (works in CI as-is):
 
 1. Buy an **OV** code-signing certificate (DigiCert, Sectigo, SSL.com, …) and
    export cert + private key as `.pfx`. (EV certificates bind the key to a
-   hardware token and cannot be exported to a file — use Option B for EV.)
+   hardware token and cannot be exported to a file, use Option B for EV.)
 2. Add secrets `WIN_CSC_LINK` (base64 of the `.pfx`) and
    `WIN_CSC_KEY_PASSWORD`. electron-builder discovers them and signs every
    executable and installer; the publisher name is derived from the
    certificate automatically.
 3. Verify: `(Get-AuthenticodeSignature .\Catlas-Setup-<version>-x64.exe).SignerCertificate.Subject`
 
-Option B — Azure Trusted Signing (no local key): create a Trusted Signing
+Option B: Azure Trusted Signing (no local key): create a Trusted Signing
 account and certificate profile, then add `win.azureSignOptions` to
 `desktop/package.json` per the
 [electron-builder docs](https://www.electron.build/docs/features/code-signing/code-signing-win)
@@ -74,7 +74,7 @@ and provide Azure credentials as secrets. Requires an Azure account.
 4. Verify: `spctl --assess --type execute --verbose=4 /Applications/Catlas.app`
    and `xcrun stapler validate /Applications/Catlas.app`.
 
-After provisioning secrets, cut the next release tag — that build ships
+After provisioning secrets, cut the next release tag, that build ships
 signed. Signed updates also let electron-updater verify the publisher on
 Windows (`app-update.yml` carries the certificate's publisher name).
 
@@ -83,11 +83,11 @@ Windows (`app-update.yml` carries the certificate's publisher name).
 The desktop app checks for updates on the **stable** channel at startup and
 then every 4 hours (opt-in, packaged builds only):
 
-- `CATLAS_UPDATE_URL` — generic `electron-updater` feed URL. Empty (default)
+- `CATLAS_UPDATE_URL`: generic `electron-updater` feed URL. Empty (default)
   means the update button honestly reports "not configured" instead of
   pretending.
-- `CATLAS_UPDATE_CHANNEL=beta` — follow prereleases.
-- `CATLAS_UPDATE_CHECK_INTERVAL_HOURS` — check interval (default 4, `0`
+- `CATLAS_UPDATE_CHANNEL=beta`: follow prereleases.
+- `CATLAS_UPDATE_CHECK_INTERVAL_HOURS`: check interval (default 4, `0`
   disables scheduling; manual checks still work).
 
 When a newer version appears the title-bar **Update** button shows

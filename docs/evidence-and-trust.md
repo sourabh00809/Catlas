@@ -9,9 +9,9 @@ assigned, and what is deliberately left out.
 A node or edge is only stored when the analyzer can point to the source construct
 that justifies it. Edges carry:
 
-- `origin` — how the fact was produced,
-- `confidence` — how strong the justification is,
-- `evidence_ids` — rows containing file, line range, snippet and content hash.
+- `origin`: how the fact was produced,
+- `confidence`: how strong the justification is,
+- `evidence_ids`: rows containing file, line range, snippet and content hash.
 
 The UI shows the origin and a confidence label. The inspector shows the evidence
 snippets and can open the file at those lines.
@@ -72,8 +72,8 @@ claims about runtime behavior.
 ## Unresolved calls
 
 Dynamic dispatch is the normal case in real code. When the analyzer sees a call
-but cannot name a single target — a callback parameter, a computed property, a
-dictionary of handlers, reflection, `getattr`, `eval` — it does **not** draw a
+but cannot name a single target, a callback parameter, a computed property, a
+dictionary of handlers, reflection, `getattr`, `eval`, it does **not** draw a
 `CALLS` edge.
 
 Instead the caller node stores entries under `properties.unresolved_calls`, for

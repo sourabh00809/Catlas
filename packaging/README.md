@@ -1,7 +1,7 @@
 # Packaging Catlas
 
 Catlas ships as a self-contained desktop app (Electron shell + bundled Python
-analyzer). End users need **no Python and no Node.js** — just an installer.
+analyzer). End users need **no Python and no Node.js**, just an installer.
 
 ## Installers (per GitHub Release)
 
@@ -26,7 +26,7 @@ End-user installation steps for each OS: [docs/install.md](../docs/install.md).
 | RAM | 4 GB | 8 GB+ for large monorepos |
 | Disk | 500 MB free (installer is ~125 MB; analysis data lives in your user profile) | 1 GB |
 | Display | 1024×640 window (the app enforces this minimum so panels never collide) | 1440×900+ |
-| Network | None — analysis is local-only | — |
+| Network | None: analysis is local-only |, |
 
 Build-from-source requirements are stricter: **Python 3.11+** and
 **Node.js 20 LTS** (see the root README). The packaged app bundles both
@@ -56,7 +56,7 @@ The launcher (`launcher/`) performs this check for you automatically.
 - **Linux:** remove the AppImage, or `sudo apt remove catlas`. Data: `~/.config/Catlas/data`.
 
 Deleting the data directory (or the SQLite file inside it) removes every
-analyzed project graph — nothing is stored anywhere else.
+analyzed project graph: nothing is stored anywhere else.
 
 ## Build locally
 

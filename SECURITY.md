@@ -23,5 +23,5 @@ Reports are especially valuable for:
 ## Supported versions
 
 Only the latest stable release receives security fixes. Beta-channel builds
-are for early testing — report issues against them too, but fixes land in the
+are for early testing: report issues against them too, but fixes land in the
 next stable.

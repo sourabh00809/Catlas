@@ -232,7 +232,7 @@ export function ProjectPicker() {
               Selected folder
             </div>
             <div className="truncate font-mono text-[0.6875rem]" title={currentPath}>
-              {currentPath ? shortPath(currentPath, 5) : "—"}
+              {currentPath ? shortPath(currentPath, 5) : "-"}
             </div>
           </div>
           <input

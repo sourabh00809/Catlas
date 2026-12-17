@@ -65,9 +65,9 @@ const EDGE_TONES: Record<string, "default" | "primary" | "success" | "warning" |
 };
 
 function summarize(value: unknown): string {
-  if (value === null || value === undefined || value === "") return "—";
+  if (value === null || value === undefined || value === "") return "-";
   if (Array.isArray(value)) {
-    if (value.length === 0) return "—";
+    if (value.length === 0) return "-";
     if (typeof value[0] === "object" && value[0] !== null) return `${value.length} items`;
     const joined = value.slice(0, 6).map(String).join(", ");
     return value.length > 6 ? `${joined}…` : joined;
@@ -76,7 +76,7 @@ function summarize(value: unknown): string {
     const record = value as Record<string, unknown>;
     if (typeof record.name === "string") return record.name;
     const keys = Object.keys(record);
-    return keys.length ? keys.slice(0, 4).join(", ") : "—";
+    return keys.length ? keys.slice(0, 4).join(", ") : "-";
   }
   if (typeof value === "boolean") return value ? "yes" : "no";
   return String(value);

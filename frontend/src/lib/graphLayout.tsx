@@ -211,7 +211,7 @@ export function flowRect(node: GraphFlowNode): FlowRect {
 /**
  * Static handle bounds for every rendered node. ReactFlow only populates
  * handleBounds from ResizeObserver measurement, which never fires while the
- * renderer is backgrounded/occluded — edges then silently vanish. Declaring
+ * renderer is backgrounded/occluded: edges then silently vanish. Declaring
  * handles on the node makes adoptUserNodes compute bounds deterministically.
  */
 export function nodeHandles(width: number, height: number): NodeHandle[] {
@@ -520,9 +520,9 @@ interface MatrixBlock {
  *
  * A generated cluster of three or more rendered children must occupy at least
  * two rows *and* two columns (three or more required to be two-dimensional).
- * If a layout pass ever leaves the children in one straight row/column — for
+ * If a layout pass ever leaves the children in one straight row/column, for
  * example after a nested child expands and the existing siblings stay on the
- * old Dagre rank — the whole cluster is repacked into the balanced matrix,
+ * old Dagre rank: the whole cluster is repacked into the balanced matrix,
  * moving each child's rendered subtree as one block so nothing tears apart.
  * Returns `true` when it rewrote the positions.
  */
@@ -969,9 +969,9 @@ export function packContainedMatrix(
  * Universal matrix rule for top-level items.
  *
  * Same-parent clusters are matrix-packed inside their boxes by
- * `packContainedMatrix`. Everything else — roots whose parents are not
+ * `packContainedMatrix`. Everything else: roots whose parents are not
  * rendered, focus/guided-question graphs where every item has a different
- * (absent) parent, disconnected components — is packed here: each root's
+ * (absent) parent, disconnected components: is packed here: each root's
  * whole rendered subtree becomes one block and the blocks form a balanced
  * matrix (per-column widths / per-row heights, compact gap). No box is
  * synthesized for these items and no containment clamp applies to them;

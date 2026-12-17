@@ -2,11 +2,11 @@
 
 Catlas is a desktop app. You download one file, double-click it, install it, and
 from then on you start it from a normal shortcut. Python and Node.js are **not**
-required — the installer carries a bundled analyzer.
+required: the installer carries a bundled analyzer.
 
-- [Windows](#windows) — setup wizard with a folder picker
-- [macOS](#macos) — disk image, drag to Applications
-- [Linux](#linux) — AppImage or `.deb`
+- [Windows](#windows): setup wizard with a folder picker
+- [macOS](#macos): disk image, drag to Applications
+- [Linux](#linux): AppImage or `.deb`
 - [Verify the download](#verify-the-download)
 - [Where things live](#where-things-live)
 - [Uninstall](#uninstall)
@@ -24,7 +24,7 @@ Every release is published at
    releases page (~131 MB).
 2. **Double-click** the file. The Catlas setup window opens.
    Builds are currently unsigned, so SmartScreen may show
-   *Windows protected your PC* — choose **More info → Run anyway**. The SHA-256
+   *Windows protected your PC*: choose **More info → Run anyway**. The SHA-256
    hash is published in `SHA256SUMS.txt` if you want to verify first.
 3. **Choose who it is for.** *Only for me* installs per-user with no admin
    password; *Anyone who uses this computer* installs for all users and asks
@@ -49,7 +49,7 @@ is on the roadmap.
 
 1. **Download** `Catlas-<version>-mac-arm64.dmg`.
 2. **Open the disk image**, then drag **Catlas** onto the **Applications**
-   folder. macOS has no folder-picker installer — dragging to Applications *is*
+   folder. macOS has no folder-picker installer, dragging to Applications *is*
    the install, and it is what lets the in-app updater replace the app later.
 3. **First launch:** open Applications, right-click (or Control-click) Catlas →
    **Open** → **Open** again. The build is unsigned, so a plain double-click is
@@ -65,7 +65,7 @@ is on the roadmap.
 **Requirements:** x64, glibc 2.28+ (Ubuntu 20.04 or newer), FUSE 2 for the
 AppImage.
 
-**AppImage — portable, no install step**
+**AppImage: portable, no install step**
 
 ```bash
 chmod +x Catlas-<version>-x86_64.AppImage
@@ -76,7 +76,7 @@ Move the file anywhere you like (for example `~/Applications`) and add it to
 your launcher if your desktop does not do that automatically. If FUSE is
 missing, install `libfuse2` or run the AppImage with `--appimage-extract-and-run`.
 
-**Debian / Ubuntu — system install**
+**Debian / Ubuntu: system install**
 
 ```bash
 sudo apt install ./Catlas-<version>-amd64.deb
@@ -139,7 +139,7 @@ The Windows installer is NSIS, so it supports standard flags:
 ```
 
 `/D=` must be the last argument and must not be quoted. The portable
-`Catlas-Portable-<version>-x64.exe` needs no install at all — copy it anywhere
+`Catlas-Portable-<version>-x64.exe` needs no install at all, copy it anywhere
 and run it.
 
 ## Troubleshooting

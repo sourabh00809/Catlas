@@ -315,7 +315,7 @@ describe("matrix packing for expansion and contained clusters", () => {
 
   it("packRootMatrix packs flat different-parent items into a compact balanced matrix", () => {
     // 50 items, each with a different (absent) parent: no CONTAINS edges, so
-    // no boxes — but still one compact matrix, never a far-flung strip.
+    // no boxes: but still one compact matrix, never a far-flung strip.
     const nodes = Array.from({ length: 50 }, (_, i) => {
       const node = atlasFlowNode(`n${i}`);
       node.position = { x: 0, y: i * 70 };

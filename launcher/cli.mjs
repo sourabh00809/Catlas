@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Catlas Launcher — cross-platform, zero-dependency.
+ * Catlas Launcher: cross-platform, zero-dependency.
  *
  * Finds the latest Catlas release for your OS/architecture from GitHub,
  * verifies it against the release SHA256SUMS file, and opens the installer.
@@ -237,7 +237,7 @@ function openInstaller(file, platform = process.platform) {
   }
   if (platform === "darwin") {
     spawn("open", [file], { detached: true, stdio: "ignore" }).unref();
-    return "disk image opened — drag Catlas to Applications";
+    return "disk image opened: drag Catlas to Applications";
   }
   if (/\.AppImage$/i.test(file)) {
     chmodSync(file, 0o755);
@@ -326,7 +326,7 @@ async function main(argv = process.argv.slice(2)) {
   const dest = join(dir, asset.name);
 
   if (!existsSync(dest) || Number(asset.size ?? 0) !== statSync(dest).size) {
-    process.stdout.write(`${colors.teal("Downloading")} Catlas ${version} — ${asset.name}\n`);
+    process.stdout.write(`${colors.teal("Downloading")} Catlas ${version}: ${asset.name}\n`);
     await downloadFile(asset.browser_download_url, dest, (seen, total) => {
       if (total > 0) {
         const pct = Math.min(100, Math.round((seen / total) * 100));

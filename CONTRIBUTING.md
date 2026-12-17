@@ -1,6 +1,6 @@
 # Contributing to Catlas
 
-Thanks for helping map the world's codebases — honestly, with evidence.
+Thanks for helping map the world's codebases, honestly, with evidence.
 
 ## Ground rules
 
@@ -23,13 +23,13 @@ pip install -r requirements.txt
 pip install -r requirements-dev.txt   # tests only
 python -m app.main        # http://127.0.0.1:8756
 
-# Frontend (Node.js 20 LTS) — second terminal
+# Frontend (Node.js 20 LTS): second terminal
 cd frontend
 npm install
 npm run dev               # http://127.0.0.1:5173
 ```
 
-The bundled demo project is `examples/taskflow` — open it from the project
+The bundled demo project is `examples/taskflow`, open it from the project
 picker to see a full FastAPI + React graph.
 
 ## Before opening a PR
@@ -46,7 +46,7 @@ CI runs all of the above on every pull request.
 ## Versioning
 
 One `VERSION` file rules them all. Never hand-edit version numbers in
-package files — run `node scripts/sync-version.mjs <x.y.z>`. Release tags
+package files: run `node scripts/sync-version.mjs <x.y.z>`. Release tags
 look like `v0.1.0` (stable) or `v0.2.0-beta.1` (beta channel).
 See [docs/releases.md](docs/releases.md).
 
@@ -54,4 +54,4 @@ See [docs/releases.md](docs/releases.md).
 
 Use the bug template. Include the project shape (languages/frameworks), what
 the graph claimed vs. what the source says (file + line), and your OS/shell.
-Screenshots welcome — the marketing site uses real ones.
+Screenshots welcome: the marketing site uses real ones.

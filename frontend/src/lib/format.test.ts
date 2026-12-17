@@ -13,7 +13,7 @@ import {
 
 describe("format helpers", () => {
   it("formats numbers compactly and handles missing values", () => {
-    expect(formatNumber(null)).toBe("—");
+    expect(formatNumber(null)).toBe("-");
     expect(formatNumber(999)).toBe("999");
     expect(formatNumber(1500)).toBe("1.5k");
     expect(formatNumber(15000)).toBe("15k");
@@ -22,7 +22,7 @@ describe("format helpers", () => {
 
   it("formats percentages and confidence labels", () => {
     expect(formatPercent(0.732)).toBe("73%");
-    expect(formatPercent(undefined)).toBe("—");
+    expect(formatPercent(undefined)).toBe("-");
     expect(confidenceLabel(0.96)).toBe("verified");
     expect(confidenceLabel(0.85)).toBe("likely");
     expect(confidenceLabel(0.4)).toBe("inferred");

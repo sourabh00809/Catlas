@@ -79,21 +79,21 @@ without duplicating the rest of the graph.
 
 `run_analysis` is incremental by default:
 
-1. **Scan** (`scanning`, ~2–8%) — walk metadata, apply ignore rules, detect
+1. **Scan** (`scanning`, ~2–8%): walk metadata, apply ignore rules, detect
    changed files via mtime/size and content hash. Unchanged files do not have
    their source read.
-2. **Parse** (`parsing`, ~16–50%) — parse only changed source files in a bounded
+2. **Parse** (`parsing`, ~16–50%): parse only changed source files in a bounded
    thread pool. Results are cached with `analysis_version` and content hash.
-3. **Semantic pass** (`semantic`, ~55%) — resolve imports, calls and references
+3. **Semantic pass** (`semantic`, ~55%): resolve imports, calls and references
    with the static symbol table built from the parse facts (module specifiers,
    including `.d.ts` declaration files and dynamic `import()` bindings). This is
    an in-process pass over cached/fresh `RawFile` facts; no subprocess runs.
-4. **Build** (`graph`, ~68%) — resolve symbols, imports, calls, inheritance,
+4. **Build** (`graph`, ~68%): resolve symbols, imports, calls, inheritance,
    component usage, data flow, API requests and database access into nodes,
    edges and evidence.
-5. **Persist** (`persisting`, ~84%) — validate references, replace the project's
+5. **Persist** (`persisting`, ~84%): validate references, replace the project's
    graph transactionally, update stats and capabilities.
-6. **Complete** (`done`, 100%) — publish `analysis_complete`, then
+6. **Complete** (`done`, 100%): publish `analysis_complete`, then
    `graph_updated`.
 
 A full analysis (`full=true`) ignores the per-file cache and reparses everything.
@@ -116,12 +116,12 @@ full reparse.
 
 ### Parsers
 
-**Python** — the standard `ast` module extracts modules, imports, classes,
+**Python**: the standard `ast` module extracts modules, imports, classes,
 functions/methods, decorators, inheritance, calls, arguments, returns, route
 decorators, SQL/ORM access and unresolved call sites. Type annotations are
 resolved only when statically knowable.
 
-**JavaScript/TypeScript** — tree-sitter grammars provide structural facts:
+**JavaScript/TypeScript**: tree-sitter grammars provide structural facts:
 imports/exports, functions, classes, interfaces, components, JSX usage, calls,
 `extends`/`implements`, tests and unresolved dynamic calls. `GraphBuilder`
 resolves module specifiers (including `.d.ts` files) and call targets against
@@ -129,7 +129,7 @@ a static symbol table built from those facts, and records dynamic `import()`
 bindings so calls on lazily loaded modules resolve without emitting a
 dependency edge for the lazy import itself.
 
-**Unresolved calls** — a call whose target cannot be determined (dynamic
+**Unresolved calls**: a call whose target cannot be determined (dynamic
 dispatch, computed member, reflection, callback parameter) is not emitted as a
 `CALLS` edge. It is stored in the caller's `properties.unresolved_calls` with the
 call site and reason. The UI surfaces the count and the inspector lists them.
@@ -166,16 +166,16 @@ view. It never writes. The loaded snapshot is cached per project and analysis
 run, so switching views does not re-read thousands of rows; the cache key
 changes when an analysis completes.
 
-- **architecture** — systems, top-level folders and the project.
-- **files** — folder/file tree; drills into a system, folder or file's imports.
-- **callgraph** — symbols and call/inheritance/test edges; a file or system
+- **architecture**: systems, top-level folders and the project.
+- **files**: folder/file tree; drills into a system, folder or file's imports.
+- **callgraph**: symbols and call/inheritance/test edges; a file or system
   focuses on the symbols it defines, and a folder seeds from every analyzed file
   beneath it. Depth walks the call neighbourhood from those symbols.
-- **dataflow** — data edges; focused mode walks a bounded neighbourhood.
-- **dependencies** — `IMPORTS` graph, focused reverse/forward traversal.
+- **dataflow**: data edges; focused mode walks a bounded neighbourhood.
+- **dependencies**: `IMPORTS` graph, focused reverse/forward traversal.
   Unfocused, it also reports static import cycles (found with NetworkX) as a
   note. A cycle is a fact about import statements, not a runtime failure.
-- **execution** — forward static walk from routes (or likely entry points), with
+- **execution**: forward static walk from routes (or likely entry points), with
   an explicit `static_path` note and depth.
 
 Each response includes `meta` (`total_nodes`, `total_edges`, `shown_nodes`,
@@ -202,13 +202,13 @@ containment cluster with three or more direct children is repacked by
 descendants move as whole subtree **blocks**, deepest clusters settle first, and
 outer cells size themselves to the already-packed blocks, so nested folders are
 never torn apart. A strict guardrail (`enforceBalancedMatrix`) then runs after
-each expansion: if the complete rendered child set — new plus pre-existing
-siblings — is still one straight row or column, the cluster is repacked into the
+each expansion: if the complete rendered child set, new plus pre-existing
+siblings: is still one straight row or column, the cluster is repacked into the
 balanced matrix around its parent, moving each child's subtree with it. The grid
 never collapses into a single horizontal or vertical run: `matrixDimensions`
 chooses the shape with the smallest `|rows − columns|`, then the fewest wasted
 cells, then prefers landscape (`columns ≥ rows`) for `LR` / portrait
-(`rows ≥ columns`) for `TB` — a perfect square for `n = k²`, at most one
+(`rows ≥ columns`) for `TB`, a perfect square for `n = k²`, at most one
 row/column apart otherwise (a single new card stays in one cell, and two cards
 cannot form a two-dimensional grid); cells are sized to the widest/tallest block
 plus a gap. Every
@@ -258,10 +258,10 @@ publishes events through the in-process broker; `GET
 
 Event types:
 
-- `job_progress` — `{ job_id, stage, progress, message }`
-- `analysis_complete` — stats are final; the project row is refreshed
-- `graph_updated` — the canonical graph changed; reload graph and guidance
-- `analysis_failed` — `{ job_id, error }`, with the job marked failed
+- `job_progress`: `{ job_id, stage, progress, message }`
+- `analysis_complete`: stats are final; the project row is refreshed
+- `graph_updated`: the canonical graph changed; reload graph and guidance
+- `analysis_failed`: `{ job_id, error }`, with the job marked failed
 
 The frontend treats SSE as the primary signal and polls `GET
 /api/projects/{id}/job` every 1.4 s while an analysis is active. A module-level
@@ -390,8 +390,8 @@ unreliable.
   in a single direction. Generated boxes store
   their user geometry as `offsetX`/`offsetY` **relative to their children's
   derived bounds**, not as an absolute canvas position. When a later recompute
-  moves those children — toggling **Ignore unlinked nodes**, focusing a child
-  after expansion, or adopting new cards — the box re-anchors and keeps the same
+  moves those children: toggling **Ignore unlinked nodes**, focusing a child
+  after expansion, or adopting new cards, the box re-anchors and keeps the same
   offset, so it stays attached instead of being left behind. Dragging moves the
   box and its children by the same delta, so the offset is invariant. Every
   position read (`layoutNodes`, `positionsRef`, group `livePosition`, resize
@@ -401,7 +401,7 @@ unreliable.
   accumulating per-event deltas, so repeated drags can never drift; box and
   children always share one displacement. Boundary nodes carry explicit
   `width`/`height`, and resizing clamps generated boxes against the *live*
-  contained-card bounds — shrinking stops exactly at the cards and can never
+  contained-card bounds: shrinking stops exactly at the cards and can never
   push the border out; it cannot inflate a box while the user shrinks it.
   Boundaries are an **underlay**: the node carries `zIndex: -1` both as React
   Flow metadata and inline style, reinforced by a CSS rule, so cards and edges
@@ -535,7 +535,7 @@ favour of native shell behavior, syncs `nativeTheme.themeSource` + overlay
 colors to app theme, and relies on OS **Snap Layouts**; optional native mode is
 implemented but not runtime-tested. IPC `applyTheme`. The caption cluster
 (Windows/Linux custom chrome, `bridge.window`) renders three buttons in Windows
-order — **Minimize**, **Maximize / Restore**, **Close** — each a `w-[46px]`
+order: **Minimize**, **Maximize / Restore**, **Close**, each a `w-[46px]`
 strip (`h-full`, `items-stretch`) flush to the top-right, standard **46 px
 caption slots** matching other Windows apps; glyphs are a bespoke **10×10
 `CaptionGlyph`** set (minimize line; maximize rect; restore double rect; close
@@ -561,7 +561,7 @@ picker. Project identity in the desktop topbar is reduced to one switcher;
 sidebar project details remain stats + path. Theme stays global; app theme is
 synced to native theme. The window/taskbar icon
 (`desktop/build/icon.png`, and the multi-size `.ico`/`.icns` builds) is the
-Catlas mascot mark on a **transparent background** — no square backdrop — so it
+Catlas mascot mark on a **transparent background**, no square backdrop, so it
 reads like a mascot badge on the OS taskbar. The mascot is rendered without
 artificial padding: its square-cropped viewBox lets it scale up to fill the
 512×512 canvas (letterboxed only by the mark's own aspect ratio), and the

@@ -1,4 +1,4 @@
-# Walkthrough — recording script & chapters
+# Walkthrough: recording script & chapters
 
 Two artifacts ship today:
 
@@ -26,8 +26,8 @@ Two artifacts ship today:
 ## Recording notes
 
 - Window at ≥1440×900 so the inspector fits beside the graph.
-- Use the bundled `examples/taskflow` — no personal paths on screen.
+- Use the bundled `examples/taskflow`: no personal paths on screen.
 - Keep the old AI/Account UI out of frame: both were removed before this
   script was written; do not re-enable them for the recording.
 - Export 1080p, chapters enabled (timestamps above), title:
-  *Catlas walkthrough — see what your AI-written codebase actually does*.
+  *Catlas walkthrough: see what your AI-written codebase actually does*.

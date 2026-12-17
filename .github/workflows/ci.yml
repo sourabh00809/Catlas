@@ -25,6 +25,9 @@ jobs:
       - name: Version consistency gate
         run: node scripts/sync-version.mjs --check
 
+      - name: No em dashes in tracked text
+        run: node scripts/check-no-emdash.mjs
+
       - name: Launcher unit tests
         run: node --test launcher/cli.test.mjs
 

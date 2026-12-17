@@ -357,7 +357,7 @@ function GraphCanvasInner() {
   /**
    * Translate a rendered group as ONE entity: its box, direct children, and
    * every descendant box/item move by the same delta. Box geometry is derived
-   * from member bounds, so there is no stored offset/rect to update here —
+   * from member bounds, so there is no stored offset/rect to update here,
    * translating members is sufficient and can never double-shift the box.
    */
   const applyGroupTranslation = useCallback((groupId: string, dx: number, dy: number) => {

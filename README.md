@@ -2,20 +2,24 @@
   <img src="docs/assets/brand-logo.png" alt="Catlas mascot" width="150" />
 </p>
 
-# Catlas
+<h1 align="center">CATLAS</h1>
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/sourabh00809/Catlas)](https://github.com/sourabh00809/Catlas/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/sourabh00809/Catlas/total)](https://github.com/sourabh00809/Catlas/releases)
-[![Discord](https://img.shields.io/badge/Discord-Join%20the%20Catlas%20pack-5865F2?logo=discord&logoColor=white)](https://discord.gg/eWWKcyV74)
-[![YouTube](https://img.shields.io/badge/YouTube-Watch%20the%20walkthrough-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/)
-[![X](https://img.shields.io/badge/X-%40sourabh__nokhwal-000000?logo=x&logoColor=white)](https://x.com/sourabh_nokhwal)
-[![Reddit](https://img.shields.io/badge/Reddit-r%2FCATLAS-FF4500?logo=reddit&logoColor=white)](https://www.reddit.com/r/CATLAS/)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Sourabh%20Nokhwal-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/sourabh-nokhwal/)
+<p align="center">
+  <a href="https://www.youtube.com/"><strong>Watch the walkthrough</strong></a> ·
+  <a href="https://catlas-sooty.vercel.app/"><strong>Download Catlas</strong></a> ·
+  <a href="#quick-start"><strong>Build from source</strong></a>
+</p>
 
-**AI wrote it. Catlas shows you what it actually does.**
-
-[Watch the walkthrough on YouTube](https://www.youtube.com/) · [Download Catlas](https://github.com/sourabh00809/Catlas/releases/latest) · [Build from source](#quick-start)
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
+  <a href="https://github.com/sourabh00809/Catlas/releases/latest"><img src="https://img.shields.io/github/v/release/sourabh00809/Catlas" alt="Latest release" /></a>
+  <a href="https://github.com/sourabh00809/Catlas/releases"><img src="https://img.shields.io/github/downloads/sourabh00809/Catlas/total" alt="Downloads" /></a>
+  <a href="https://discord.gg/eWWKcyV74"><img src="https://img.shields.io/badge/Discord-Join%20the%20Catlas%20pack-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
+  <a href="https://www.youtube.com/"><img src="https://img.shields.io/badge/YouTube-Watch%20the%20walkthrough-FF0000?logo=youtube&logoColor=white" alt="YouTube" /></a>
+  <a href="https://x.com/sourabh_nokhwal"><img src="https://img.shields.io/badge/X-%40sourabh__nokhwal-000000?logo=x&logoColor=white" alt="X" /></a>
+  <a href="https://www.reddit.com/r/CATLAS/"><img src="https://img.shields.io/badge/Reddit-r%2FCATLAS-FF4500?logo=reddit&logoColor=white" alt="Reddit" /></a>
+  <a href="https://www.linkedin.com/in/sourabh-nokhwal/"><img src="https://img.shields.io/badge/LinkedIn-Sourabh%20Nokhwal-0A66C2?logo=linkedin&logoColor=white" alt="LinkedIn" /></a>
+</p>
 
 Catlas statically analyzes a folder on your machine and turns it into an interactive, typed graph:
 systems, folders, files, classes, functions, routes, data stores and the relationships between them.
@@ -25,7 +29,7 @@ is left out and reported instead of guessed. **Nothing is uploaded, and analyzed
 <p align="center">
   <img src="docs/assets/asking-for-coffee.jpg" alt="The Catlas mascot holding out a coffee mug: coffee bruhh??" width="300" />
   <br />
-  <strong>Catlas is free and open source.</strong> If it saved you an afternoon, scan to chip in — or visit
+  <strong>Catlas is free and open source.</strong> If it saved you an afternoon, scan to chip in, or visit
   <a href="https://www.buymeacoffee.com/sourabh.nokhwal"><strong>buymeacoffee.com/sourabh.nokhwal</strong></a>
   <br /><br />
   <a href="https://www.buymeacoffee.com/sourabh.nokhwal"><img src="docs/assets/buy-me-a-coffee-qr.png" alt="Buy Me a Coffee QR code for the Catlas mascot" width="150" /></a>
@@ -34,33 +38,47 @@ is left out and reported instead of guessed. **Nothing is uploaded, and analyzed
 ## Show, Don't Tell: Six Views, One Codebase
 
 Reading a new codebase means holding five views in your head at once: the folder layout, the services,
-the call graph, the data flow and the request path. Catlas makes those views explicit. The screenshots
-below are v1.0.0 in the light theme, analyzing real projects — a folder maze with dozens of research
-files, a Python script's call graph, data stores behind folders, and a full-stack app.
+the call graph, the data flow and the request path. Catlas makes those views explicit. The six views
+are Architecture, Files, Call graph, Data flow, Dependencies and Execution path, plus generated
+walkthroughs in the sidebar. The screenshots below are v1.0.0 in the light theme, analyzing real
+projects, a folder maze with dozens of research files, a Python script's call graph, data stores
+behind folders, and a full-stack app.
 
 | View | What it shows | Preview |
 | --- | --- | --- |
-| **Files** | Progressive drill-down: expand a folder one level at a time into a balanced matrix — here, 38 research files under one boundary | [![Files view](docs/screenshots/v1-files.png)](docs/screenshots/v1-files.png) |
+| **Files** | Progressive drill-down: expand a folder one level at a time into a balanced matrix, here, 38 research files under one boundary | [![Files view](docs/screenshots/v1-files.png)](docs/screenshots/v1-files.png) |
 | **Call graph** | Statically resolved `calls` edges between Python functions, each anchored to a call site | [![Call graph view](docs/screenshots/v1-callgraph.png)](docs/screenshots/v1-callgraph.png) |
 | **Data flow** | Folders that read from and write to data stores, with the table or key behind every edge | [![Data flow view](docs/screenshots/v1-dataflow.png)](docs/screenshots/v1-dataflow.png) |
 | **Architecture** | The whole system at a glance: frontend requests backend, backend reaches its data stores and an external API | [![Architecture view](docs/screenshots/v1-architecture.png)](docs/screenshots/v1-architecture.png) |
 
 Click any node or edge and the **evidence inspector** shows its facts, neighbours, and the exact
-file/line snippets behind it — syntax-highlighted with GitHub's Primer theme in both dark and light:
+file/line snippets behind it: syntax-highlighted with GitHub's Primer theme in both dark and light:
 
-[![Evidence inspector](docs/screenshots/inspector.png)](docs/screenshots/inspector.png)
+<p align="center">
+  <img src="docs/screenshots/v1-inspector.png" alt="Evidence inspector for run_server.py: file facts, incoming CONTAINS relations, Open source and Focus in graph actions" width="360" />
+  <br />
+  <strong>Evidence inspector:</strong> facts, relations and source evidence for the selected item.
+</p>
+<p align="center">
+  <img src="docs/screenshots/v1-search.png" alt="Search palette with results for users across a database, a file, routes and functions" width="300" />
+  <img src="docs/screenshots/v1-source.png" alt="Open source viewer: syntax-highlighted build_backend.py with a line-number gutter" width="300" />
+  <img src="docs/screenshots/v1-sidebar.png" alt="Sidebar: six views, walkthroughs list, Re-analyze project and Watch for changes" width="200" />
+  <br />
+  <strong>Search everything</strong> with Ctrl/Cmd+K, <strong>open any file</strong> syntax-highlighted from the inspector, and switch <strong>views and walkthroughs</strong> from one sidebar.
+</p>
 
 ### Highlights
 
-- **Progressive drill-down** — expand one level of direct contents on demand, packed into a balanced
+- **Progressive drill-down**: expand one level of direct contents on demand, packed into a balanced
   matrix; double-click focuses without expanding hidden children; clearing focus restores exactly
   where you left off.
-- **A canvas that earns its keep** — Pan/Box tools (`V`/`B`), movable groups (`G`), four-sided curved
+- **A canvas that earns its keep**, Pan/Box tools (`V`/`B`), movable groups (`G`), four-sided curved
   links that follow nodes as they move, and directional hover lanes over neighbours.
-- **Honest limits** — dynamic dispatch, callbacks and reflection are recorded as `unresolved_calls`
+- **Honest limits**: dynamic dispatch, callbacks and reflection are recorded as `unresolved_calls`
   and disclosed in the inspector, never silently invented.
-- **Walkthroughs** generated from the real graph; `Ctrl/Cmd+K` searches everything.
-- **Incremental analysis** — only changed files are re-parsed; optional watch mode re-analyzes on save.
+- **Walkthroughs and search**: sidebar walkthroughs ("Get the lay of the land", "Follow GET …") generated
+  from the real graph; `Ctrl/Cmd+K` searches files, symbols, routes and tables.
+- **Incremental analysis**: only changed files are re-parsed; optional watch mode re-analyzes on save.
 
 ## Downloads
 
@@ -70,8 +88,9 @@ file/line snippets behind it — syntax-highlighted with GitHub's Primer theme i
 | macOS 12+ (Apple Silicon) | `Catlas-<version>-mac-arm64.dmg` · `.zip` (in-app updater) |
 | Linux (glibc 2.28+) | `Catlas-<version>-x86_64.AppImage` · `Catlas-<version>-amd64.deb` |
 
-Grab the latest from [GitHub Releases](https://github.com/sourabh00809/Catlas/releases/latest), or use
-the **Catlas Launcher** — zero-dependency, theme-aware, checksum-verifying:
+Grab the latest from [catlas-sooty.vercel.app](https://catlas-sooty.vercel.app/) or
+[GitHub Releases](https://github.com/sourabh00809/Catlas/releases/latest), or use
+the **Catlas Launcher**: zero-dependency, theme-aware, checksum-verifying:
 
 ```bash
 node launcher/cli.mjs open            # check + download + open the installer
@@ -80,32 +99,32 @@ node launcher/cli.mjs open --channel beta
 ```
 
 The Windows setup wizard asks where the program files should go (per-user, no admin password), then
-adds Start menu and desktop shortcuts — click one and Catlas runs. Step-by-step per-OS instructions,
+adds Start menu and desktop shortcuts, click one and Catlas runs. Step-by-step per-OS instructions,
 including uninstall and silent install: [docs/install.md](docs/install.md).
 
 Minimum requirements: 4 GB RAM (8 GB recommended), 500 MB disk, 1024×640 display. End users need **no
-Python and no Node.js** — both runtimes are bundled. Details: [packaging/README.md](packaging/README.md).
+Python and no Node.js**: both runtimes are bundled. Details: [packaging/README.md](packaging/README.md).
 
 ## Quick start
 
 Build from source (Python **3.11+**, Node.js **20 LTS**):
 
 ```powershell
-# Backend — terminal 1
+# Backend: terminal 1
 cd backend
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python -m app.main            # http://127.0.0.1:8756
 
-# Frontend — terminal 2
+# Frontend: terminal 2
 cd frontend
 npm install
 npm run dev                   # http://127.0.0.1:5173
 ```
 
 Open `examples/taskflow` from the project picker to see a full-stack graph in seconds. Or package
-the desktop app (`cd desktop && npm run dist:win` / `dist:mac` / `dist:linux`) — see
+the desktop app (`cd desktop && npm run dist:win` / `dist:mac` / `dist:linux`), see
 [packaging/README.md](packaging/README.md).
 
 ## Updates & versions
@@ -125,9 +144,9 @@ prereleases), then offers *Restart to update* from the title bar. Full process:
 ## Privacy & security
 
 - **Loopback only** (`127.0.0.1:8756`); CORS restricted to local origins. **No uploads.**
-- **No execution** — Python via `ast`, JS/TS via tree-sitter in memory. Project code never runs.
-- **Path sandboxing** — every file request resolves inside the selected project root.
-- **Secret exclusion** — `.env`, keys and credentials are skipped; credential-like strings are
+- **No execution**: Python via `ast`, JS/TS via tree-sitter in memory. Project code never runs.
+- **Path sandboxing**: every file request resolves inside the selected project root.
+- **Secret exclusion**: `.env`, keys and credentials are skipped; credential-like strings are
   redacted before display.
 - **Local SQLite** under your user profile; delete it to delete every graph.
 
@@ -136,41 +155,13 @@ Trust rules: [docs/evidence-and-trust.md](docs/evidence-and-trust.md)
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) — pipeline, views, security model
-- [Evidence & trust](docs/evidence-and-trust.md) — what "verified" means
+- [Architecture](docs/architecture.md): pipeline, views, security model
+- [Evidence & trust](docs/evidence-and-trust.md): what "verified" means
 - [Releases & updates](docs/releases.md) - versioning, channels, rollback
 - [Install guide](docs/install.md) - folder picker, shortcuts, uninstall, silent install
 - [Packaging](packaging/README.md) - installers, requirements, checksums
-- [Launcher](launcher/README.md) — channels, config, tests
+- [Launcher](launcher/README.md): channels, config, tests
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
-
-## Community
-
-| | |
-| --- | --- |
-| 💬 Discord | [discord.gg/eWWKcyV74](https://discord.gg/eWWKcyV74) — builds, questions, show your maps |
-| 🟠 Reddit | [r/CATLAS](https://www.reddit.com/r/CATLAS/) |
-| ▶️ YouTube | [Walkthroughs & demos](https://www.youtube.com/) |
-| 𝕏 X | [@sourabh_nokhwal](https://x.com/sourabh_nokhwal) |
-| 💼 LinkedIn | [Sourabh Nokhwal](https://www.linkedin.com/in/sourabh-nokhwal/) |
-| ☕ Buy Me a Coffee | [buymeacoffee.com/sourabh.nokhwal](https://buymeacoffee.com/sourabh.nokhwal) |
-
-## Support the project
-
-Catlas is free and open source, built by one developer between cups of coffee. If the map saved you
-an afternoon, the mascot accepts tips:
-
-<table>
-  <tr>
-    <td><img src="docs/assets/asking-for-coffee.jpg" alt="The Catlas mascot holding out a coffee mug: coffee bruhh??" width="300" /></td>
-    <td>
-      <strong>coffee bruhh??</strong><br/><br/>
-      Every coffee funds the next release — new languages, better resolution, faster analysis.<br/><br/>
-      <a href="https://buymeacoffee.com/sourabh.nokhwal"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-sourabh.nokhwal-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee" /></a>
-    </td>
-    <td><img src="docs/assets/buy-me-a-coffee-qr.png" alt="QR code for buymeacoffee.com/sourabh.nokhwal" width="160" /></td>
-  </tr>
-</table>
 
 ## License
 
