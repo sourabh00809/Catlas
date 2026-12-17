@@ -33,7 +33,7 @@ def _is_project_hint(folder: Path) -> bool:
             if (folder / marker).exists():
                 return True
         except OSError:
-            return False
+            continue
     return False
 
 

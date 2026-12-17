@@ -1,7 +1,7 @@
-import { readSavedViews, savedViewsStorageKey, writeSavedViews, type SavedGraphView } from "./GraphCanvas";
+import { readSavedViews, savedViewsStorageKey, writeSavedViews, type SavedGraphView } from "../lib/graphLayout";
 
-// This test only exercises the pure persistence helpers re-exported by
-// GraphCanvas; rendering tests live in GraphCanvas.test.ts.
+// This test only exercises the pure persistence helpers in lib/graphLayout;
+// rendering tests live in GraphCanvas.test.ts.
 import { describe, expect, it } from "vitest";
 
 describe("saved graph views", () => {

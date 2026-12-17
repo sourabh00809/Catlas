@@ -148,7 +148,12 @@ class WatcherManager:
                 return
             watcher = ProjectWatcher(project_id, root)
             self._watchers[project_id] = watcher
-        watcher.start()
+        try:
+            watcher.start()
+        except Exception:
+            with self._lock:
+                self._watchers.pop(project_id, None)
+            raise
 
     def stop(self, project_id: str) -> None:
         with self._lock:

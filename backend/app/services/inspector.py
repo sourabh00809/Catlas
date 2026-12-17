@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
@@ -8,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..analysis.views import edge_to_dict, node_to_dict
 from ..models import Edge, Evidence, Node, Project
-from ..security import is_secret_path, redact_secrets, safe_resolve
+from ..security import is_secret_path, read_source_lines, redact_secrets
 
 EDGE_PHRASES = {
     "CONTAINS": "{source} structurally contains {target}.",
@@ -39,11 +38,7 @@ class _SourceCache:
         if rel_path in self.cache:
             return self.cache[rel_path]
         try:
-            path = safe_resolve(self.project.root_path, rel_path)
-            if not path.is_file() or path.stat().st_size > 2_000_000:
-                self.cache[rel_path] = []
-                return []
-            self.cache[rel_path] = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            self.cache[rel_path] = read_source_lines(self.project.root_path, rel_path)
         except (OSError, ValueError):
             self.cache[rel_path] = []
         return self.cache[rel_path]

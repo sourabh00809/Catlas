@@ -104,10 +104,9 @@ def build_tree(db: Session, project: Project, path: str = "") -> list[TreeNode]:
                 info["source"] += 1
     children: list[TreeNode] = []
     for directory_path, info in directories.items():
-        has_children = any(
-            rel.startswith(directory_path + "/") and rel != directory_path
-            for rel in records
-        )
+        # A directory only enters the map when a file beneath it was counted
+        # above, so it always has children in this listing.
+        has_children = True
         children.append(TreeNode(
             name=PurePosixPath(directory_path).name, path=directory_path, type="directory",
             children=[], is_source=info["source"] > 0, analyzed=info["source"] > 0,
@@ -127,12 +126,14 @@ def build_tree(db: Session, project: Project, path: str = "") -> list[TreeNode]:
 
 
 def toggle_watcher(db: Session, project: Project, enabled: bool) -> bool:
-    project.watcher_enabled = enabled
-    db.commit()
     from ..analysis.watcher import watcher_manager
 
+    # Start/stop the watcher before saving the flag: if starting fails, the
+    # stored flag must not claim watch mode is on.
     if enabled:
         watcher_manager.start(project.id, project.root_path)
     else:
         watcher_manager.stop(project.id)
+    project.watcher_enabled = enabled
+    db.commit()
     return enabled

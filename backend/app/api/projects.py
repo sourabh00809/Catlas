@@ -71,6 +71,7 @@ def delete(project_id: str, db: Session = Depends(get_db)) -> None:
 
     project = get_project(db, project_id)
     watcher_manager.stop(project.id)
+    manager.cancel(project.id)
     delete_project(db, project)
 
 

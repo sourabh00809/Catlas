@@ -427,6 +427,10 @@ function jobFromEvent(projectId: string, event: AnalysisEvent, previous: Job | n
 
 const SESSION_RECOVERY_KEY = "code-atlas-session-recovery";
 
+// Monotonic id per graph load: only the newest request may store its result,
+// so a slow earlier load cannot overwrite a newer view/focus.
+let graphLoadSeq = 0;
+
 interface SessionRecoveryState {
   tabs: WorkspaceTab[];
   activeTabId: string;
@@ -737,6 +741,7 @@ export const useAtlasStore = create<AtlasState>()(
       loadGraph: async (overrides) => {
         const projectId = get().selectedProjectId;
         if (!projectId) return;
+        const requestId = ++graphLoadSeq;
         const view = overrides?.view ?? get().view;
         const depth = overrides?.depth ?? get().depth;
         const focus = overrides && "focus" in overrides ? overrides.focus ?? null : get().focusId;
@@ -768,13 +773,14 @@ export const useAtlasStore = create<AtlasState>()(
         });
         try {
           const rawGraph = await api.getGraph(projectId, { view, depth, focus });
-          if (get().selectedProjectId !== projectId) return;
+          if (requestId !== graphLoadSeq || get().selectedProjectId !== projectId) return;
           const graph =
             overrides?.includeChildren === false && focus
               ? pruneFocusExpansion(rawGraph, focus)
               : rawGraph;
           set({ graph, loadingGraph: false });
         } catch (error) {
+          if (requestId !== graphLoadSeq) return;
           set({ loadingGraph: false, graphError: errorMessage(error) });
           get().pushToast({
             title: "Could not load graph",

@@ -14,12 +14,27 @@ from .analysis.pipeline import run_analysis
 TERMINAL = {"completed", "failed", "cancelled"}
 
 
+class _AnalysisCancelled(Exception):
+    """Raised by the progress callback when a project is deleted mid-analysis."""
+
+
 class AnalysisManager:
     def __init__(self) -> None:
         self._running: set[str] = set()
         self._pending: dict[str, set[str]] = {}
         self._pending_full: set[str] = set()
+        self._cancelled: set[str] = set()
         self._lock = threading.Lock()
+
+    def _is_cancelled(self, project_id: str) -> bool:
+        with self._lock:
+            return project_id in self._cancelled
+
+    def cancel(self, project_id: str) -> None:
+        with self._lock:
+            self._cancelled.add(project_id)
+            self._pending.pop(project_id, None)
+            self._pending_full.discard(project_id)
 
     def request(self, project_id: str, full: bool = False, force_paths: set[str] | None = None,
                 kind: str = "full") -> dict[str, Any]:
@@ -32,7 +47,13 @@ class AnalysisManager:
                 latest = self.latest(project_id)
                 return {"accepted": False, "reason": "already_running", "job": latest}
             self._running.add(project_id)
-        job_payload = self._start_thread(project_id, full, force_paths or set(), kind)
+            self._cancelled.discard(project_id)
+        try:
+            job_payload = self._start_thread(project_id, full, force_paths or set(), kind)
+        except Exception:
+            with self._lock:
+                self._running.discard(project_id)
+            raise
         return {"accepted": True, **job_payload}
 
     def _start_thread(self, project_id: str, full: bool, force_paths: set[str], kind: str) -> dict[str, Any]:
@@ -73,6 +94,8 @@ class AnalysisManager:
 
         def progress(stage: str, fraction: float, message: str) -> None:
             nonlocal last_emit, last_stage
+            if self._is_cancelled(project_id):
+                raise _AnalysisCancelled()
             now = time.monotonic()
             if now - last_emit < 0.35 and stage == last_stage and fraction < 0.99:
                 return
@@ -118,6 +141,13 @@ class AnalysisManager:
                 "node_count": result["stats"].get("node_count"),
                 "edge_count": result["stats"].get("edge_count"),
             })
+        except _AnalysisCancelled:
+            self._update_job(job_id, status="cancelled", stage="cancelled",
+                             message="Analysis cancelled",
+                             finished_at=datetime.now(timezone.utc))
+            broker.publish(project_id, {
+                "type": "analysis_cancelled", "project_id": project_id, "job_id": job_id,
+            })
         except Exception as exc:
             message = f"{type(exc).__name__}: {exc}"
             self._update_job(job_id, status="failed", stage="failed", message=message,
@@ -134,9 +164,11 @@ class AnalysisManager:
             })
         finally:
             with self._lock:
+                cancelled = project_id in self._cancelled
+                self._cancelled.discard(project_id)
                 self._running.discard(project_id)
-                pending = self._pending.pop(project_id, set())
-                pending_full = project_id in self._pending_full
+                pending = set() if cancelled else self._pending.pop(project_id, set())
+                pending_full = False if cancelled else project_id in self._pending_full
                 self._pending_full.discard(project_id)
             if pending or pending_full:
                 # Coalesced follow-up from the watcher.
@@ -144,9 +176,11 @@ class AnalysisManager:
                 self.request(project_id, full=pending_full, force_paths=pending, kind="incremental")
             else:
                 # Analysis builds a large transient object graph (parsed files,
-                # raw ASTs, edge lists). Collect it promptly so the desktop app
-                # returns to its idle memory footprint between runs.
-                gc.collect()
+                # raw ASTs, edge lists). Sweep the young generations so the
+                # desktop app returns toward its idle footprint between runs,
+                # but skip the full stop-the-world collect: its pause grows
+                # with the heap, and older cycles are reclaimed automatically.
+                gc.collect(1)
 
     def latest(self, project_id: str) -> dict[str, Any] | None:
         from sqlalchemy import select

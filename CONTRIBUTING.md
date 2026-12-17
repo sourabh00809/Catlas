@@ -20,6 +20,7 @@ cd backend
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+pip install -r requirements-dev.txt   # tests only
 python -m app.main        # http://127.0.0.1:8756
 
 # Frontend (Node.js 20 LTS) — second terminal

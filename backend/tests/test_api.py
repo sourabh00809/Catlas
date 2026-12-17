@@ -134,6 +134,70 @@ def test_file_content_is_sandboxed_and_secret_safe(client, example_project_id):
     assert "secret" in secret.json()["detail"].lower()
 
 
+def test_file_preview_redacts_embedded_secrets(client, tmp_path):
+    from app.analysis.pipeline import run_analysis
+    from app.services.projects import create_project
+
+    project_dir = tmp_path / "secret-project"
+    project_dir.mkdir()
+    fake_key = "sk-" + "Ab3-" * 8
+    (project_dir / "config.py").write_text(
+        f'API_KEY = "{fake_key}"\nLABEL = "totally-normal"\nprint(LABEL)\n'
+    )
+    with SessionLocal() as db:
+        project = create_project(db, str(project_dir))
+        project_id = project.id
+    run_analysis(project_id, full=True)
+
+    response = client.get(
+        f"/api/projects/{project_id}/file", params={"path": "config.py"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert fake_key not in body["content"]
+    assert "redacted" in body["content"]
+    assert body["redactions"] >= 1
+    assert "totally-normal" in body["content"]
+
+
+def test_search_matches_substring_initials_and_rejects_nonsense(client, tmp_path):
+    from app.analysis.pipeline import run_analysis
+    from app.services.projects import create_project
+
+    project_dir = tmp_path / "search-project"
+    project_dir.mkdir()
+    (project_dir / "app.py").write_text(
+        "def get_user_profile(user_id):\n    return user_id\n"
+    )
+    with SessionLocal() as db:
+        project = create_project(db, str(project_dir))
+        project_id = project.id
+    run_analysis(project_id, full=True)
+
+    def names(query):
+        response = client.get(f"/api/projects/{project_id}/search", params={"q": query})
+        assert response.status_code == 200
+        return [item["name"] for item in response.json()]
+
+    assert "get_user_profile" in names("profile")
+    assert "get_user_profile" in names("gup")
+    assert names("zzzz") == []
+
+
+def test_spa_fallback_never_serves_files_outside_dist(client):
+    import pytest
+
+    from app.config import FRONTEND_DIST_DIR
+
+    if not FRONTEND_DIST_DIR.is_dir():
+        pytest.skip("frontend dist not built")
+    version_text = (FRONTEND_DIST_DIR.parent.parent / "VERSION").read_text().strip()
+    response = client.get("/%2e%2e%2f%2e%2e%2fVERSION")
+    assert response.status_code == 200
+    assert response.text.strip() != version_text
+    assert "<html" in response.text.lower()
+
+
 def test_filesystem_browser_lists_example_project(client, example_root):
     response = client.get("/api/fs", params={"path": example_root})
     assert response.status_code == 200

@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..models import Node, Project
@@ -21,22 +21,31 @@ def _score(node: Node, query: str, tokens: list[str], raw_query: str) -> float:
     path = (node.file_path or "").lower()
     description = (node.description or "").lower()
     score = 0.0
+    matched = False
     if name == query:
         score += 120
+        matched = True
     elif name.startswith(query):
         score += 90
+        matched = True
     elif query in name:
         score += 70
+        matched = True
     if qualname == query:
         score += 100
+        matched = True
     elif query in qualname:
         score += 45
+        matched = True
     if path and (path == query or path.endswith("/" + query)):
         score += 80
+        matched = True
     elif path and query in path:
         score += 25
+        matched = True
     if description and query in description:
         score += 10
+        matched = True
     matched_tokens = 0
     for token in tokens:
         if token in name:
@@ -50,10 +59,14 @@ def _score(node: Node, query: str, tokens: list[str], raw_query: str) -> float:
             matched_tokens += 1
     if tokens and matched_tokens == len(tokens):
         score += 20
+    matched = matched or matched_tokens > 0
     # CamelCase / snake_case initials, e.g. "gup" -> get_user_profile.
     initials = "".join(part[0] for part in re.split(r"[_\-/\s]+|(?<=[a-z])(?=[A-Z])", node.name or "") if part)
     if len(raw_query) >= 2 and initials.lower().startswith(raw_query):
         score += 25
+        matched = True
+    if not matched:
+        return 0.0
     score += TYPE_WEIGHT.get(node.type, 0)
     if node.confidence < 0.9:
         score -= 5
@@ -63,12 +76,15 @@ def _score(node: Node, query: str, tokens: list[str], raw_query: str) -> float:
 def search_nodes(db: Session, project: Project, query: str, limit: int = 40,
                  node_type: str | None = None) -> list[dict[str, Any]]:
     limit = max(1, min(100, limit))
-    stmt = select(Node).where(Node.project_id == project.id)
+    # Load only the columns scoring needs; node JSON blobs stay in the DB.
+    columns = (Node.id, Node.type, Node.name, Node.qualified_name, Node.file_path,
+               Node.description, Node.start_line, Node.confidence)
+    stmt = select(*columns).where(Node.project_id == project.id)
     if node_type:
         stmt = stmt.where(Node.type == node_type)
-    nodes = list(db.execute(stmt).scalars())
     cleaned = " ".join((query or "").strip().lower().split())
     if not cleaned:
+        nodes = list(db.execute(stmt).all())
         priority = ["Route", "Module", "Database", "API", "Component", "Function", "Class", "File"]
         ranked = sorted(
             nodes,
@@ -80,11 +96,23 @@ def search_nodes(db: Session, project: Project, query: str, limit: int = 40,
         )[:limit]
         return [_result(node, 0.0) for node in ranked]
     tokens = [token for token in re.split(r"[\s/._:\-]+", cleaned) if token]
-    scored = []
-    for node in nodes:
-        value = _score(node, cleaned, tokens, cleaned)
-        if value > 0:
-            scored.append((value, node))
+    conditions = [
+        func.lower(column).contains(token, autoescape=True)
+        for token in tokens
+        for column in (Node.name, Node.qualified_name, Node.file_path, Node.description)
+    ]
+    prefiltered = stmt.where(or_(*conditions)) if conditions else stmt
+    scored: list[tuple[float, Any]] = []
+    for attempt in (prefiltered, stmt):
+        nodes = list(db.execute(attempt).all())
+        scored = [
+            (value, node)
+            for node in nodes
+            if (value := _score(node, cleaned, tokens, cleaned)) > 0
+        ]
+        if scored:
+            break
+        # No substring hits: initials-only matches (e.g. "gup") need the full scan.
     scored.sort(key=lambda item: (-item[0], item[1].name.lower()))
     return [_result(node, round(score, 1)) for score, node in scored[:limit]]
 

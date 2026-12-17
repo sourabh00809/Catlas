@@ -129,7 +129,7 @@ def _read_gitignore(directory: Path) -> PathSpec | None:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return None
-    return PathSpec.from_lines("gitwildmatch", lines)
+    return PathSpec.from_lines("gitignore", lines)
 
 
 def _is_ignored(rel_path: str, specs: list[tuple[str, PathSpec]]) -> bool:

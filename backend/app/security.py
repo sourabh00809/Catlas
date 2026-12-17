@@ -122,6 +122,16 @@ def safe_resolve(root: str | Path, rel_path: str) -> Path:
     return resolved
 
 
+def read_source_lines(root: str | Path, rel_path: str, max_bytes: int = 2_000_000) -> list[str]:
+    """Resolve inside the project root, enforce the preview size cap, return lines."""
+    path = safe_resolve(root, rel_path)
+    if not path.is_file():
+        raise FileNotFoundError("File not found")
+    if path.stat().st_size > max_bytes:
+        raise ValueError("File is too large to preview")
+    return path.read_text(encoding="utf-8", errors="replace").splitlines()
+
+
 def validate_project_root(raw_path: str) -> Path:
     cleaned = raw_path.strip().strip('"').strip("'")
     if not cleaned:

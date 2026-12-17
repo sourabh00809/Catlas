@@ -657,11 +657,26 @@ app.whenReady().then(async () => {
       const requestedPort = Number(process.env.CODE_ATLAS_PORT ?? 8756);
       const preferredPort =
         Number.isInteger(requestedPort) && requestedPort > 0 && requestedPort < 65536 ? requestedPort : 8756;
-      const port = await findFreePort(preferredPort);
-      startBackend(port);
-      targetUrl = `http://127.0.0.1:${port}`;
-      createWindow();
-      await waitForBackend(targetUrl);
+      // The probed port is released before the backend binds it, so another
+      // process can win the race in between. Retry on a fresh port (up to 3
+      // attempts) instead of failing the launch.
+      let lastError = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const port = await findFreePort(attempt === 0 ? preferredPort : 0);
+        startBackend(port);
+        targetUrl = `http://127.0.0.1:${port}`;
+        if (!mainWindow) createWindow();
+        try {
+          await waitForBackend(targetUrl);
+          lastError = null;
+          break;
+        } catch (err) {
+          lastError = err;
+          stopBackend();
+          if (attempt < 2) appendLog(`Backend did not start on port ${port}; retrying on a new port.`);
+        }
+      }
+      if (lastError) throw lastError;
     }
     if (!mainWindow) createWindow();
     if (mainWindow && !mainWindow.isDestroyed()) {

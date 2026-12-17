@@ -19,7 +19,7 @@
  */
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync, statSync, createWriteStream, unlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -180,21 +180,41 @@ export async function fetchRelease(channel = "stable") {
   return fetchJson(`https://api.github.com/repos/${REPO}/releases/latest`);
 }
 
-export async function downloadFile(url, dest, onProgress) {
+// Refuse runaway downloads: installers are far below this, so anything past
+// the cap means a broken or hostile endpoint streaming until the disk fills.
+export const MAX_DOWNLOAD_BYTES = 1024 * 1024 * 1024;
+
+export async function downloadFile(url, dest, onProgress, maxBytes = MAX_DOWNLOAD_BYTES) {
   const res = await fetch(url, { redirect: "follow", headers: { "user-agent": "catlas-launcher" } });
   if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status})`);
   const total = Number(res.headers.get("content-length") ?? 0);
+  if (total > maxBytes) {
+    throw new Error(`Download of ${total} bytes exceeds the ${maxBytes} byte limit; refusing to continue.`);
+  }
   let seen = 0;
   const counter = new Readable({
     read() {},
   });
-  res.body.on("data", (chunk) => {
+  // fetch bodies are web ReadableStreams, not Node streams: convert first.
+  const stream = Readable.fromWeb(res.body);
+  stream.on("data", (chunk) => {
     seen += chunk.length;
+    if (seen > maxBytes) {
+      stream.destroy();
+      counter.destroy(new Error(`Download exceeds the ${maxBytes} byte limit; aborting.`));
+      return;
+    }
     onProgress?.(seen, total);
     counter.push(chunk);
   });
-  res.body.on("end", () => counter.push(null));
-  await pipeline(counter, (await import("node:fs")).createWriteStream(dest));
+  stream.on("error", (err) => counter.destroy(err));
+  stream.on("end", () => counter.push(null));
+  try {
+    await pipeline(counter, createWriteStream(dest));
+  } catch (err) {
+    try { unlinkSync(dest); } catch { /* partial file may not exist */ }
+    throw err;
+  }
   return dest;
 }
 
@@ -318,18 +338,20 @@ async function main(argv = process.argv.slice(2)) {
     process.stdout.write(`Already downloaded: ${colors.dim(dest)}\n`);
   }
 
-  // Verify against the release SHA256SUMS when published (docs/releases.md).
+  // Verify against the release SHA256SUMS. Fail closed: without a published
+  // checksum for this asset, never download-and-open an unverified installer.
   const sumsAsset = (release.assets ?? []).find((a) => /^SHA256SUMS/i.test(a.name ?? ""));
-  if (sumsAsset) {
-    const expected = findChecksum(await fetchText(sumsAsset.browser_download_url), asset.name);
-    if (expected) {
-      const actual = sha256OfFile(dest);
-      if (actual !== expected) {
-        throw new Error(`Checksum mismatch for ${asset.name} (expected ${expected}, got ${actual}). Delete ${dest} and retry.`);
-      }
-      process.stdout.write(`${colors.teal("Verified")} SHA-256 checksum.\n`);
-    }
+  const expected = sumsAsset
+    ? findChecksum(await fetchText(sumsAsset.browser_download_url), asset.name)
+    : null;
+  if (!expected) {
+    throw new Error(`No SHA-256 checksum published for ${asset.name}; refusing to open an unverified installer.`);
   }
+  const actual = sha256OfFile(dest);
+  if (actual !== expected) {
+    throw new Error(`Checksum mismatch for ${asset.name} (expected ${expected}, got ${actual}). Delete ${dest} and retry.`);
+  }
+  process.stdout.write(`${colors.teal("Verified")} SHA-256 checksum.\n`);
 
   if (args.command === "download") {
     process.stdout.write(`Saved to ${colors.dim(dest)}\n`);

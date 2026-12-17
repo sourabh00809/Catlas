@@ -262,27 +262,22 @@ def run_analysis(
 
 def load_source_preview(project: Project, rel_path: str, start_line: int = 1, end_line: int | None = None,
                         max_chars: int = 400_000) -> FileContentOut:
-    from ..security import safe_resolve
+    from ..security import read_source_lines, redact_secrets
 
-    path = safe_resolve(project.root_path, rel_path)
-    if not path.is_file():
-        raise FileNotFoundError("File not found")
-    if path.stat().st_size > 2_000_000:
-        raise ValueError("File is too large to preview")
-    content = path.read_text(encoding="utf-8", errors="replace")
-    lines = content.splitlines()
+    lines = read_source_lines(project.root_path, rel_path)
     total = len(lines)
     start = max(1, start_line)
     end = min(total, end_line or total)
     if end - start > 4000:
         end = start + 4000
-    slice_text = "\n".join(lines[start - 1:end])
+    slice_text, redactions = redact_secrets("\n".join(lines[start - 1:end]))
     truncated = len(slice_text) > max_chars
     if truncated:
         slice_text = slice_text[:max_chars]
     return FileContentOut(
         path=rel_path, language=_language_for_path(rel_path), content=slice_text,
         start_line=start, end_line=end, total_lines=total, truncated=truncated,
+        redactions=redactions,
     )
 
 

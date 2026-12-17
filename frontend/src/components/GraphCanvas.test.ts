@@ -24,7 +24,7 @@ import {
   packRootMatrix,
   reanchorRollupEdge,
   recoverRenderedEdgesIfEmpty,
-} from "./GraphCanvas";
+} from "../lib/graphLayout";
 
 function atlasFlowNode(id: string): AtlasFlowNode {
   return {

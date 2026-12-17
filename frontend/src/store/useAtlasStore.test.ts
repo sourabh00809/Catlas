@@ -534,6 +534,27 @@ describe("useAtlasStore", () => {
     expect(useAtlasStore.getState().expandedNodeIds).toEqual([]);
   });
 
+  it("ignores a stale graph load that resolves after a newer one", async () => {
+    const graphFiles: GraphResponse = { ...graph, view: "files" };
+    let resolveSlow!: (value: GraphResponse) => void;
+    const slow = new Promise<GraphResponse>((resolve) => {
+      resolveSlow = resolve;
+    });
+    vi.mocked(api.getGraph)
+      .mockImplementationOnce(() => slow)
+      .mockResolvedValueOnce(graphFiles);
+
+    const stale = useAtlasStore.getState().loadGraph({ view: "architecture" });
+    await useAtlasStore.getState().loadGraph({ view: "files" });
+    expect(useAtlasStore.getState().graph).toBe(graphFiles);
+
+    resolveSlow(graph);
+    await stale;
+
+    expect(useAtlasStore.getState().graph).toBe(graphFiles);
+    expect(useAtlasStore.getState().view).toBe("files");
+  });
+
   it("focuses a visible node without expanding or clearing currently rendered items", async () => {
     useAtlasStore.setState({ graph, expansions: { n1: children }, expandedNodeIds: ["n1"] });
     const currentlyRendered = useAtlasStore.getState().graph;

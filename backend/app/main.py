@@ -101,8 +101,9 @@ if _frontend_dist.is_dir():
             from fastapi.responses import JSONResponse
 
             return JSONResponse({"detail": "Not found"}, status_code=404)
-        candidate = _frontend_dist / full_path
-        if full_path and candidate.is_file():
+        dist_root = _frontend_dist.resolve()
+        candidate = (dist_root / full_path).resolve()
+        if full_path and candidate.is_file() and candidate.is_relative_to(dist_root):
             return FileResponse(candidate)
         return FileResponse(_frontend_dist / "index.html")
 

@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
-import { compareVersions, findChecksum, parseArgs, pickAsset } from "./cli.mjs";
+import { compareVersions, downloadFile, findChecksum, parseArgs, pickAsset } from "./cli.mjs";
 
 const asset = (name) => ({ name, browser_download_url: `https://example.test/${name}`, size: 1 });
 
@@ -54,6 +58,43 @@ describe("findChecksum", () => {
     const sums = `${"a".repeat(64)}  Catlas Setup 0.1.0.exe\n${"b".repeat(64)}  other.dmg\n`;
     assert.equal(findChecksum(sums, "Catlas Setup 0.1.0.exe"), "a".repeat(64));
     assert.equal(findChecksum(sums, "missing.exe"), null);
+  });
+});
+
+describe("downloadFile", () => {
+  async function serve(body, headers = {}) {
+    const server = createServer((req, res) => {
+      res.writeHead(200, headers);
+      res.end(body);
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    server.unref();
+    return `http://127.0.0.1:${server.address().port}/asset`;
+  }
+
+  function destFile() {
+    return join(mkdtempSync(join(tmpdir(), "catlas-launcher-test-")), "asset.bin");
+  }
+
+  it("downloads a small body intact", async () => {
+    const dest = destFile();
+    await downloadFile(await serve("hello launcher"), dest);
+    assert.equal(readFileSync(dest, "utf8"), "hello launcher");
+  });
+
+  it("aborts a body that grows past the cap and removes the partial file", async () => {
+    const dest = destFile();
+    await assert.rejects(downloadFile(await serve("x".repeat(100)), dest, null, 10), /exceeds/);
+    assert.equal(existsSync(dest), false);
+  });
+
+  it("refuses a declared content-length past the cap before writing", async () => {
+    const dest = destFile();
+    await assert.rejects(
+      downloadFile(await serve("tiny", { "content-length": "9999" }), dest, null, 10),
+      /exceeds/,
+    );
+    assert.equal(existsSync(dest), false);
   });
 });
 
