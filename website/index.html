@@ -570,7 +570,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 64px 20px;
+        padding: 46px 20px;
       }
 
       .downloads h2 {
@@ -598,7 +598,7 @@
       }
 
       .cards {
-        margin-top: 36px;
+        margin-top: 28px;
         width: 100%;
         max-width: 1120px;
         display: grid;
@@ -613,7 +613,7 @@
         background: var(--card);
         border: 1px solid var(--line);
         border-radius: 20px;
-        padding: 28px 26px 24px;
+        padding: 24px 24px 20px;
         backdrop-filter: blur(6px);
       }
 
@@ -705,7 +705,6 @@
         align-items: center;
         justify-content: center;
         background: rgba(42, 209, 197, 0.1);
-        border: 1px solid rgba(42, 209, 197, 0.22);
         color: var(--cream-ink);
         margin-bottom: 18px;
       }
@@ -726,7 +725,7 @@
       }
 
       .specs {
-        margin: 18px 0 22px;
+        margin: 14px 0 18px;
         padding: 16px 0 0;
         border-top: 1px solid var(--line);
         display: grid;
@@ -744,8 +743,13 @@
         text-align: right;
       }
 
-      .download-btn {
+      .actions {
         margin-top: auto;
+        display: grid;
+        gap: 10px;
+      }
+
+      .download-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -775,6 +779,40 @@
       .download-btn:focus-visible {
         outline: 3px solid var(--cream-ink);
         outline-offset: 3px;
+      }
+
+      .release-note {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .download-btn.secondary {
+        background: transparent;
+        color: var(--teal);
+        border: 1px solid rgba(42, 209, 197, 0.5);
+        box-shadow: none;
+      }
+
+      .download-btn.secondary:hover {
+        background: rgba(42, 209, 197, 0.12);
+        box-shadow: none;
+      }
+
+      .launcher-note {
+        margin: 26px 0 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+        text-align: center;
+      }
+
+      .launcher-note code {
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        color: var(--teal);
+        background: rgba(42, 209, 197, 0.1);
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 0.85em;
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -934,6 +972,7 @@
     <!-- Page 2: pick your platform -->
     <section class="downloads" id="download" aria-label="Download Catlas">
       <h2 id="platforms-heading">Choose your platform</h2>
+      <p class="release-note">Latest release · v1.0.0</p>
 
       <div class="cards">
         <!-- Windows -->
@@ -948,7 +987,7 @@
           </div>
           <h3>Windows</h3>
           <p class="files">
-            Catlas-Setup-&lt;version&gt;-x64.exe<br />Catlas-Portable-&lt;version&gt;-x64.exe
+            Catlas-Setup-1.0.0-x64.exe<br />Catlas-Portable-1.0.0-x64.exe
           </p>
           <dl class="specs">
             <dt>System</dt>
@@ -962,27 +1001,50 @@
             <dt>Display</dt>
             <dd>1024&times;640 min</dd>
           </dl>
-          <a
-            class="download-btn"
-            href="https://github.com/sourabh00809/Catlas/releases/latest"
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          <div class="actions">
+            <a
+              class="download-btn"
+              href="https://github.com/sourabh00809/Catlas/releases/latest/download/Catlas-Setup-1.0.0-x64.exe"
             >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <path d="m7 10 5 5 5-5" />
-              <path d="M12 15V3" />
-            </svg>
-            Download for Windows
-          </a>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <path d="m7 10 5 5 5-5" />
+                <path d="M12 15V3" />
+              </svg>
+              Setup · 107 MB
+            </a>
+            <a
+              class="download-btn secondary"
+              href="https://github.com/sourabh00809/Catlas/releases/latest/download/Catlas-Portable-1.0.0-x64.exe"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <path d="m7 10 5 5 5-5" />
+                <path d="M12 15V3" />
+              </svg>
+              Portable · 99 MB
+            </a>
+          </div>
         </article>
 
         <!-- macOS -->
@@ -997,7 +1059,7 @@
           </div>
           <h3>macOS</h3>
           <p class="files">
-            Catlas-&lt;version&gt;-mac-arm64.dmg<br />Catlas-&lt;version&gt;-mac-arm64.zip
+            Catlas-1.0.0-mac-arm64.dmg<br />Catlas-1.0.0-mac-arm64.zip
           </p>
           <dl class="specs">
             <dt>System</dt>
@@ -1011,27 +1073,50 @@
             <dt>Display</dt>
             <dd>1024&times;640 min</dd>
           </dl>
-          <a
-            class="download-btn"
-            href="https://github.com/sourabh00809/Catlas/releases/latest"
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          <div class="actions">
+            <a
+              class="download-btn"
+              href="https://github.com/sourabh00809/Catlas/releases/latest/download/Catlas-1.0.0-mac-arm64.dmg"
             >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <path d="m7 10 5 5 5-5" />
-              <path d="M12 15V3" />
-            </svg>
-            Download for macOS
-          </a>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <path d="m7 10 5 5 5-5" />
+                <path d="M12 15V3" />
+              </svg>
+              Download .dmg · 125 MB
+            </a>
+            <a
+              class="download-btn secondary"
+              href="https://github.com/sourabh00809/Catlas/releases/latest/download/Catlas-1.0.0-mac-arm64.zip"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <path d="m7 10 5 5 5-5" />
+                <path d="M12 15V3" />
+              </svg>
+              Zip · 121 MB
+            </a>
+          </div>
         </article>
 
         <!-- Linux -->
@@ -1054,7 +1139,7 @@
           </div>
           <h3>Linux</h3>
           <p class="files">
-            Catlas-&lt;version&gt;-x86_64.AppImage<br />Catlas-&lt;version&gt;-amd64.deb
+            Catlas-1.0.0-x86_64.AppImage<br />Catlas-1.0.0-amd64.deb
           </p>
           <dl class="specs">
             <dt>System</dt>
@@ -1068,29 +1153,57 @@
             <dt>Display</dt>
             <dd>1024&times;640 min</dd>
           </dl>
-          <a
-            class="download-btn"
-            href="https://github.com/sourabh00809/Catlas/releases/latest"
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          <div class="actions">
+            <a
+              class="download-btn"
+              href="https://github.com/sourabh00809/Catlas/releases/latest/download/Catlas-1.0.0-x86_64.AppImage"
             >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <path d="m7 10 5 5 5-5" />
-              <path d="M12 15V3" />
-            </svg>
-            Download for Linux
-          </a>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <path d="m7 10 5 5 5-5" />
+                <path d="M12 15V3" />
+              </svg>
+              AppImage · 151 MB
+            </a>
+            <a
+              class="download-btn secondary"
+              href="https://github.com/sourabh00809/Catlas/releases/latest/download/Catlas-1.0.0-amd64.deb"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <path d="m7 10 5 5 5-5" />
+                <path d="M12 15V3" />
+              </svg>
+              Debian .deb · 122 MB
+            </a>
+          </div>
         </article>
       </div>
+
+      <p class="launcher-note">
+        Prefer the terminal? <code>node launcher/cli.mjs open</code> checks,
+        downloads &amp; verifies the newest release.
+      </p>
     </section>
 
     <script>
