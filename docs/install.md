@@ -21,7 +21,7 @@ Every release is published at
 **Requirements:** Windows 10 1809 or newer, x64, ~500 MB free disk.
 
 1. **Download** `Catlas-Setup-<version>-x64.exe` from the website or the
-   releases page (~131 MB).
+   releases page (~107 MB for v1.0.0).
 2. **Double-click** the file. The Catlas setup window opens.
    Builds are currently unsigned, so SmartScreen may show
    *Windows protected your PC*: choose **More info → Run anyway**. The SHA-256

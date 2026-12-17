@@ -72,21 +72,28 @@ file/line snippets behind it: syntax-highlighted with GitHub's Primer theme in b
 - **Progressive drill-down**: expand one level of direct contents on demand, packed into a balanced
   matrix; double-click focuses without expanding hidden children; clearing focus restores exactly
   where you left off.
-- **A canvas that earns its keep**, Pan/Box tools (`V`/`B`), movable groups (`G`), four-sided curved
-  links that follow nodes as they move, and directional hover lanes over neighbours.
+- **A canvas that earns its keep**: Pan (`V`) and Box-select (`B`) cursors, group/ungroup (`G`/`Shift+G`),
+  frame selection (`Z`), full-window graph (`F`), movable group boxes, four-sided curved links that
+  follow nodes as they move, directional hover lanes over neighbours, and a top-right relation legend
+  whose letter shortcuts (`Alt+<letter>`) toggle arrow types.
 - **Honest limits**: dynamic dispatch, callbacks and reflection are recorded as `unresolved_calls`
   and disclosed in the inspector, never silently invented.
 - **Walkthroughs and search**: sidebar walkthroughs ("Get the lay of the land", "Follow GET …") generated
   from the real graph; `Ctrl/Cmd+K` searches files, symbols, routes and tables.
-- **Incremental analysis**: only changed files are re-parsed; optional watch mode re-analyzes on save.
+- **Incremental analysis**: only changed files are re-parsed; the sidebar's **Watch for changes** toggle
+  re-analyzes on save, and **Re-analyze project** forces a fresh pass.
 
 ## Downloads
 
-| Platform | Downloads |
-| --- | --- |
-| Windows 10 1809+ (x64) | `Catlas-Setup-<version>-x64.exe` (folder picker + shortcuts) · `Catlas-Portable-<version>-x64.exe` |
-| macOS 12+ (Apple Silicon) | `Catlas-<version>-mac-arm64.dmg` · `.zip` (in-app updater) |
-| Linux (glibc 2.28+) | `Catlas-<version>-x86_64.AppImage` · `Catlas-<version>-amd64.deb` |
+Current release: **v1.0.0**. Every file below is on the
+[v1.0.0 release page](https://github.com/sourabh00809/Catlas/releases/tag/v1.0.0)
+with its SHA-256 hash in `SHA256SUMS.txt`.
+
+| Platform | Download (v1.0.0) | Size |
+| --- | --- | --- |
+| Windows 10 1809+ (x64) | [Catlas-Setup-1.0.0-x64.exe](https://github.com/sourabh00809/Catlas/releases/download/v1.0.0/Catlas-Setup-1.0.0-x64.exe) (folder picker + shortcuts) · [Catlas-Portable-1.0.0-x64.exe](https://github.com/sourabh00809/Catlas/releases/download/v1.0.0/Catlas-Portable-1.0.0-x64.exe) | ~107 MB · ~99 MB |
+| macOS 12+ (Apple Silicon) | [Catlas-1.0.0-mac-arm64.dmg](https://github.com/sourabh00809/Catlas/releases/download/v1.0.0/Catlas-1.0.0-mac-arm64.dmg) · [.zip](https://github.com/sourabh00809/Catlas/releases/download/v1.0.0/Catlas-1.0.0-mac-arm64.zip) (in-app updater) | ~125 MB · ~121 MB |
+| Linux (glibc 2.28+, x86_64) | [Catlas-1.0.0-x86_64.AppImage](https://github.com/sourabh00809/Catlas/releases/download/v1.0.0/Catlas-1.0.0-x86_64.AppImage) · [Catlas-1.0.0-amd64.deb](https://github.com/sourabh00809/Catlas/releases/download/v1.0.0/Catlas-1.0.0-amd64.deb) | ~151 MB · ~122 MB |
 
 Grab the latest from [catlas-sooty.vercel.app](https://catlas-sooty.vercel.app/) or
 [GitHub Releases](https://github.com/sourabh00809/Catlas/releases/latest), or use
@@ -140,6 +147,27 @@ git tag v0.2.0 && git push origin v0.2.0
 The desktop app checks the **stable** channel at startup and every 4 hours (beta follows
 prereleases), then offers *Restart to update* from the title bar. Full process:
 [docs/releases.md](docs/releases.md).
+
+## Limitations
+
+Straight answers, no fine print:
+
+- **Installers are unsigned, for budget reasons.** Catlas is free and built by one developer. Windows
+  code signing needs a paid OV certificate, and macOS distribution needs the $99/year Apple Developer
+  Program, so v1.0.0 ships unsigned: Windows shows a SmartScreen prompt (**More info → Run anyway**)
+  and macOS asks you to right-click → **Open** the first time (steps in
+  [docs/install.md](docs/install.md)). Every download still carries a SHA-256 hash in
+  `SHA256SUMS.txt`. The signing pipeline is already wired in CI (see "Code signing" in
+  [docs/releases.md](docs/releases.md)): once certificates are funded and their secrets added, signed
+  installers ship automatically with no code changes.
+- **Static analysis only.** Dynamic dispatch, reflection and callback-heavy code cannot always be
+  resolved; those calls are recorded as unresolved and shown in the inspector instead of being
+  guessed. The execution path view is a static walk, not a runtime trace.
+- **Single-user, loopback only.** The local API has no authentication, by design for a desktop tool.
+  Do not expose the port on a shared machine or network.
+- **Scan caps.** Default ceilings are 20,000 files, 250 MB of source, 1 MB per file and 240 seconds
+  of scanning per run (configurable via `CODE_ATLAS_MAX_*` environment variables, see
+  `backend/app/config.py`). Bigger trees analyze partially, and say so.
 
 ## Privacy & security
 
