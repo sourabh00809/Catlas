@@ -26,15 +26,6 @@ systems, folders, files, classes, functions, routes, data stores and the relatio
 Every edge that claims a relationship points back to a source line. Anything the analyzer cannot prove
 is left out and reported instead of guessed. **Nothing is uploaded, and analyzed code is never executed.**
 
-<p align="center">
-  <img src="docs/assets/asking-for-coffee.jpg" alt="The Catlas mascot holding out a coffee mug: coffee bruhh??" width="300" />
-  <br />
-  <strong>Catlas is free and open source.</strong> If it saved you an afternoon, scan to chip in, or visit
-  <a href="https://www.buymeacoffee.com/sourabh.nokhwal"><strong>buymeacoffee.com/sourabh.nokhwal</strong></a>
-  <br /><br />
-  <a href="https://www.buymeacoffee.com/sourabh.nokhwal"><img src="docs/assets/buy-me-a-coffee-qr.png" alt="Buy Me a Coffee QR code for the Catlas mascot" width="150" /></a>
-</p>
-
 ## Show, Don't Tell: Six Views, One Codebase
 
 Reading a new codebase means holding five views in your head at once: the folder layout, the services,
@@ -168,6 +159,16 @@ Straight answers, no fine print:
 - **Scan caps.** Default ceilings are 20,000 files, 250 MB of source, 1 MB per file and 240 seconds
   of scanning per run (configurable via `CODE_ATLAS_MAX_*` environment variables, see
   `backend/app/config.py`). Bigger trees analyze partially, and say so.
+
+<p align="center">
+  <img src="docs/assets/asking-for-coffee.jpg" alt="The Catlas mascot holding out a coffee mug: coffee bruhh??" width="300" />
+  <br />
+  <strong>coffee bruhh??</strong><br />
+  <strong>Catlas is free and open source.</strong> If it saved you an afternoon, scan to chip in, or visit
+  <a href="https://www.buymeacoffee.com/sourabh.nokhwal"><strong>buymeacoffee.com/sourabh.nokhwal</strong></a>
+  <br /><br />
+  <a href="https://www.buymeacoffee.com/sourabh.nokhwal"><img src="docs/assets/buy-me-a-coffee-qr.png" alt="Buy Me a Coffee QR code for the Catlas mascot" width="150" /></a>
+</p>
 
 ## Privacy & security
 
