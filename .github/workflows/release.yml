@@ -67,9 +67,32 @@ jobs:
 
       - name: Package and publish installers (${{ matrix.platform }})
         working-directory: desktop
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx electron-builder --${{ matrix.platform }} --publish always
+          # Code-signing secrets (unset today: builds stay unsigned and
+          # electron-builder skips signing). See "Code signing" in
+          # docs/releases.md for how to provision these.
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # Empty secrets must look unset to electron-builder.
+          [ -z "$WIN_CSC_LINK" ] && unset WIN_CSC_LINK
+          [ -z "$WIN_CSC_KEY_PASSWORD" ] && unset WIN_CSC_KEY_PASSWORD
+          [ -z "$CSC_LINK" ] && unset CSC_LINK
+          [ -z "$CSC_KEY_PASSWORD" ] && unset CSC_KEY_PASSWORD
+          args=(--${{ matrix.platform }} --publish always)
+          # Notarize only when Apple credentials are provisioned; building
+          # with notarize=true and no credentials would fail the job.
+          if [ "${{ matrix.platform }}" = "mac" ] && [ -n "$APPLE_ID" ]; then
+            args+=(-c.mac.hardenedRuntime=true -c.mac.gatekeeperAssess=false -c.mac.notarize=true)
+          fi
+          npx electron-builder "${args[@]}"
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
