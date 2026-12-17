@@ -1,7 +1,7 @@
 # Releases, versions, and updates
 
 Catlas is versioned with [SemVer](https://semver.org): `MAJOR.MINOR.PATCH`
-(`v0.1.0`, `v0.2.0`, …). Pre-releases append a suffix (`v0.2.0-beta.1`) and
+(`v1.0.0`, `v1.1.0`, …). Pre-releases append a suffix (`v1.1.0-beta.1`) and
 ship on the **beta** channel; plain tags ship on **stable**.
 
 ## One version, everywhere

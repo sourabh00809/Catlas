@@ -6,7 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The single source of truth for the version number is the root
 [`VERSION`](VERSION) file — see [docs/releases.md](docs/releases.md).
 
-## [Unreleased]
+## [1.0.0] — 2026-12-17
+
+First stable release.
 
 ### Removed
 
@@ -17,6 +19,27 @@ The single source of truth for the version number is the root
   attach-without-analyze project option).
 - Catlas Lens VS Code extension track (extension package, webview bundle,
   backend auth/runtime discovery, resolve endpoint).
+
+### Fixed
+
+- Security: the SPA fallback could serve files outside `frontend/dist` via
+  encoded `../` paths; candidates are now resolved and confined to dist.
+- Security: the source-file preview returned credential-like strings
+  unredacted; previews now redact and report the count, like evidence
+  snippets already did.
+- Launcher: downloads now fail closed when no SHA-256 checksum is published
+  for the asset, abort past a 1 GiB cap (removing the partial file), and use
+  web-stream conversion so downloads work on modern Node versions.
+- Analysis jobs: deleting a project mid-analysis cancels its job instead of
+  running to a failed save; a failed job start no longer wedges the project
+  as permanently "already running"; watch mode no longer reports itself on
+  when the watcher failed to start.
+- Search: SQL prefilter instead of scoring every node per keystroke, and
+  queries with no match no longer return type-weight-only results.
+- Graph loads: a slow earlier load can no longer overwrite a newer
+  view/focus projection.
+- Desktop startup retries on a fresh port if the probed port is taken
+  between probing and the backend binding it.
 
 ## [0.1.0] — 2026-12-13
 

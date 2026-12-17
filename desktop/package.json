@@ -1,7 +1,7 @@
 {
   "name": "code-atlas-desktop",
   "productName": "Catlas",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Visualise code written by AI for better understanding",
   "author": "Sourabh Nokhwal",
   "license": "Apache-2.0",

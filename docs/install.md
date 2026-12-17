@@ -93,14 +93,14 @@ Every release attaches `SHA256SUMS.txt`.
 
 ```powershell
 # Windows
-Get-FileHash .\Catlas-Setup-0.1.0-x64.exe -Algorithm SHA256
+Get-FileHash .\Catlas-Setup-1.0.0-x64.exe -Algorithm SHA256
 ```
 
 ```bash
 # macOS
-shasum -a 256 Catlas-0.1.0-mac-arm64.dmg
+shasum -a 256 Catlas-1.0.0-mac-arm64.dmg
 # Linux
-sha256sum Catlas-0.1.0-x86_64.AppImage
+sha256sum Catlas-1.0.0-x86_64.AppImage
 ```
 
 Compare the output with the matching line. The
@@ -135,7 +135,7 @@ The Windows installer is NSIS, so it supports standard flags:
 
 ```powershell
 # Per-user, custom folder, no UI
-.\Catlas-Setup-0.1.0-x64.exe /S /D=C:\Tools\Catlas
+.\Catlas-Setup-1.0.0-x64.exe /S /D=C:\Tools\Catlas
 ```
 
 `/D=` must be the last argument and must not be quoted. The portable
