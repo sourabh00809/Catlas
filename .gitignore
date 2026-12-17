@@ -34,3 +34,26 @@ desktop/dist/
 # Launcher caches / local config (never commit a machine's launcher state)
 .catlas/
 launcher-cache/
+
+# Secrets and credentials (never commit; signing certs live in CI secrets)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+*.der
+*.kdbx
+id_rsa*
+id_ed25519*
+id_ecdsa*
+id_dsa*
+secrets.json
+credentials.json
+service-account*.json
+*.db
+*.db-shm
+*.db-wal
