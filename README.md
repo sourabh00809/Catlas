@@ -5,7 +5,7 @@
 <h1 align="center">CATLAS</h1>
 
 <p align="center">
-  <a href="https://www.youtube.com/"><strong>Watch the walkthrough</strong></a> ·
+  <a href="https://youtu.be/6etyHOkBhoA"><strong>Watch the walkthrough</strong></a> ·
   <a href="https://catlas-sooty.vercel.app/"><strong>Download Catlas</strong></a> ·
   <a href="#quick-start"><strong>Build from source</strong></a>
 </p>
@@ -15,7 +15,7 @@
   <a href="https://github.com/sourabh00809/Catlas/releases/latest"><img src="https://img.shields.io/github/v/release/sourabh00809/Catlas" alt="Latest release" /></a>
   <a href="https://github.com/sourabh00809/Catlas/releases"><img src="https://img.shields.io/github/downloads/sourabh00809/Catlas/total" alt="Downloads" /></a>
   <a href="https://discord.gg/eWWKcyV74"><img src="https://img.shields.io/badge/Discord-Join%20the%20Catlas%20pack-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
-  <a href="https://www.youtube.com/"><img src="https://img.shields.io/badge/YouTube-Watch%20the%20walkthrough-FF0000?logo=youtube&logoColor=white" alt="YouTube" /></a>
+  <a href="https://youtu.be/6etyHOkBhoA"><img src="https://img.shields.io/badge/YouTube-Watch%20the%20walkthrough-FF0000?logo=youtube&logoColor=white" alt="YouTube" /></a>
   <a href="https://x.com/sourabh_nokhwal"><img src="https://img.shields.io/badge/X-%40sourabh__nokhwal-000000?logo=x&logoColor=white" alt="X" /></a>
   <a href="https://www.reddit.com/r/CATLAS/"><img src="https://img.shields.io/badge/Reddit-r%2FCATLAS-FF4500?logo=reddit&logoColor=white" alt="Reddit" /></a>
   <a href="https://www.linkedin.com/in/sourabh-nokhwal/"><img src="https://img.shields.io/badge/LinkedIn-Sourabh%20Nokhwal-0A66C2?logo=linkedin&logoColor=white" alt="LinkedIn" /></a>
